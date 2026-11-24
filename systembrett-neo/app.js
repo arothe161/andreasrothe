@@ -1370,26 +1370,44 @@
     // FIGUREN-GESTALTUNG
     if (fig.shape === 'kegel' || fig.shape === 'pegdoll') {
       // 1. KEGELFIGUR (SPIELFIGUR MIT KOPF UND AUFGEMALTEN AUGEN ••)
-      // Körper-Basis
+      // Körper-Basis: gedrechselte Holzscheibe mit Rillen, Licht von links oben
+      const mat = materialFor(fig);
+      const uid = ++solidUid;
+      const rotRad = (rotation * Math.PI) / 180;
+      const defs2 = svgEl('defs', {});
+      rotGroup.appendChild(defs2);
+      ['fb' + uid, 'fh' + uid].forEach(id => {
+        addRadialGradient(defs2, id, mat);
+        defs2.lastChild.setAttribute('gradientTransform', `rotate(${-rotation} 0.5 0.5)`);
+      });
+
       const bodyBase = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       bodyBase.setAttribute('cx', 0);
       bodyBase.setAttribute('cy', 0);
       bodyBase.setAttribute('r', sizePx);
-      bodyBase.setAttribute('fill', fillColor);
-      bodyBase.setAttribute('stroke', strokeColor);
-      bodyBase.setAttribute('stroke-width', '2.5');
+      bodyBase.setAttribute('fill', `url(#fb${uid})`);
+      bodyBase.setAttribute('stroke', mat.edge);
+      bodyBase.setAttribute('stroke-width', '1.5');
       bodyBase.setAttribute('class', 'fig-body');
       rotGroup.appendChild(bodyBase);
 
-      // Abgedrehter Kopf (Kugel)
+      // Drechselrille und Fase am Fuß
+      rotGroup.appendChild(svgEl('circle', { cx: 0, cy: 0, r: sizePx * 0.84, fill: 'none', stroke: mat.dark, 'stroke-width': 1, opacity: 0.45, 'pointer-events': 'none' }));
+      rotGroup.appendChild(svgEl('circle', { cx: 0, cy: 0, r: sizePx * 0.7, fill: 'none', stroke: '#ffffff', 'stroke-width': 0.8, opacity: 0.18, 'pointer-events': 'none' }));
+
+      // Kontaktschatten des Kopfes auf dem Fuß
       const headR = sizePx * 0.58;
+      const headCy = -sizePx * 0.12;
+      rotGroup.appendChild(svgEl('circle', { cx: sizePx * 0.06, cy: headCy + sizePx * 0.1, r: headR * 1.04, fill: '#1c1006', opacity: 0.22, 'pointer-events': 'none' }));
+
+      // Abgedrehter Kopf (Kugel)
       const head = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       head.setAttribute('cx', 0);
-      head.setAttribute('cy', -sizePx * 0.12);
+      head.setAttribute('cy', headCy);
       head.setAttribute('r', headR);
-      head.setAttribute('fill', fillColor);
-      head.setAttribute('stroke', strokeColor);
-      head.setAttribute('stroke-width', '1.8');
+      head.setAttribute('fill', `url(#fh${uid})`);
+      head.setAttribute('stroke', mat.edge);
+      head.setAttribute('stroke-width', '1');
       rotGroup.appendChild(head);
 
       // DIE CHARAKTERISTISCHEN AUFGEMALTEN AUGEN (••) IN BLICKRICHTUNG
@@ -1412,6 +1430,16 @@
       eyeRight.setAttribute('r', eyeR);
       eyeRight.setAttribute('fill', eyeColor);
       rotGroup.appendChild(eyeRight);
+
+      // Lichtreflex auf dem lackierten Kopf (bleibt oben links, unabhängig von der Blickrichtung)
+      const hx = -headCy * Math.sin(rotRad), hy = headCy * Math.cos(rotRad);
+      const shine = svgEl('g', { transform: `rotate(${-rotation})`, 'pointer-events': 'none' });
+      shine.appendChild(svgEl('ellipse', {
+        cx: hx - headR * 0.34, cy: hy - headR * 0.4, rx: headR * 0.3, ry: headR * 0.17,
+        transform: `rotate(-35 ${hx - headR * 0.34} ${hy - headR * 0.4})`,
+        fill: '#ffffff', opacity: Math.min(0.55, 0.2 + mat.gloss)
+      }));
+      rotGroup.appendChild(shine);
 
     } else if (fig.shape === 'zylinder') {
       // 2. ZYLINDERFIGUR MIT AUGEN (••)

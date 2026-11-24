@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Virtuelles Systembrett | Systemische Aufstellungen & Coaching</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Newsreader:opsz,wght@6..72,400;500&display=swap">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23b48a56'/><circle cx='35' cy='50' r='18' fill='%232c3e50'/><polygon points='35,28 41,35 29,35' fill='%23f1c40f'/><rect x='60' y='32' width='25' height='36' rx='4' fill='%23c0392b'/></svg>">
 </head>
@@ -78,7 +81,7 @@
           <button id="btnZoomIn" class="btn btn-icon btn-sm" title="Vergrößern">+</button>
           <span id="zoomLevel">100%</span>
           <button id="btnZoomOut" class="btn btn-icon btn-sm" title="Verkleinern">−</button>
-          <button id="btnCenterBoard" class="btn btn-icon btn-sm" title="Zentrieren">⛶</button>
+          <button id="btnCenterBoard" class="btn btn-icon btn-sm" title="Zentrieren" aria-label="Zentrieren"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
         </div>
 
         <div class="btn-group">
@@ -88,10 +91,10 @@
           </button>
           
           <button id="btnEnterFocus" class="btn btn-secondary" title="Fokus-Modus: Vollbildansicht nur mit Brett und Notizen">
-            <span>🎯</span> Fokus-Modus
+            <span><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Fokus-Modus
           </button>
           <button id="btnExitFocus" class="btn btn-primary focus-exit-btn" title="Fokus-Modus beenden (oder ESC)">
-            <span>✕</span> Fokus beenden
+            <span><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span> Fokus beenden
           </button>
 
           <button id="btnExportMenu" class="btn btn-secondary dropdown-trigger" title="Exportieren & Teilen">
@@ -407,8 +410,8 @@
             <div class="pane-header" id="boardStateGroup">
               <h4>Geteiltes Brett:</h4>
               <div class="btn-group btn-block">
-                <button class="btn btn-sm btn-toggle active" id="btnSetUnified">🔗 1 Brett (Default)</button>
-                <button class="btn btn-sm btn-toggle" id="btnSetSplit">✂️ Brett trennen</button>
+                <button class="btn btn-sm btn-toggle active" id="btnSetUnified">Ein Brett</button>
+                <button class="btn btn-sm btn-toggle" id="btnSetSplit">Brett teilen</button>
               </div>
             </div>
 
@@ -453,14 +456,14 @@
         <!-- INSPEKTOR: überlagert das linke Menü, solange eine Figur ausgewählt ist -->
         <div class="inspector-overlay" id="inspectorOverlay">
           <div class="inspector-overlay-head">
-            <button id="btnCloseInspector" class="btn btn-secondary btn-sm" title="Inspektor schließen (Esc)"><span class="lbl-normal">‹ Werkzeuge</span><span class="lbl-focus">✕ Schließen</span><span class="lbl-phone">✕</span></button>
-            <span class="sidebar-title">Inspektor</span><span class="insp-peek-name" id="inspPeekName"></span><span class="insp-peek-actions"><button id="btnPeekDuplicate" class="btn btn-secondary btn-sm" title="Duplizieren">⧉</button><button id="btnPeekDelete" class="btn btn-danger btn-sm" title="Löschen">🗑</button></span><button id="btnPeekToggle" class="btn btn-primary btn-sm insp-toggle" aria-expanded="false">Mehr ▲</button>
+            <button id="btnCloseInspector" class="btn btn-secondary btn-sm" title="Inspektor schließen (Esc)"><span class="lbl-normal">‹ Werkzeuge</span><span class="lbl-focus">Schließen</span><span class="lbl-phone"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></button>
+            <span class="sidebar-title">Inspektor</span><span class="insp-peek-name" id="inspPeekName"></span><span class="insp-peek-actions"><button id="btnPeekDuplicate" class="btn btn-secondary btn-sm" title="Duplizieren">⧉</button><button id="btnPeekDelete" class="btn btn-danger btn-sm" title="Löschen" aria-label="Löschen"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></span><button id="btnPeekToggle" class="btn btn-primary btn-sm insp-toggle" aria-expanded="false">Mehr ▲</button>
           </div>
           <div class="inspector-overlay-body">
           <div id="tab-inspector" class="inspector-pane">
             
             <div id="inspectorEmptyState" class="empty-inspector-state">
-              <div class="empty-icon">👉</div>
+              <div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg></div>
               <h4>Keine Figur ausgewählt</h4>
               <p>Klicke eine Figur auf dem Brett an, um ihre Blickrichtung, Rolle, Befinden und Beziehungen einzustellen.</p>
             </div>
@@ -748,7 +751,7 @@
         <!-- EGO-VIEW (Perspektivenwechsel: Sicht aus den Augen der Figur) -->
         <div id="egoView" class="ego-view" style="display:none;">
           <div class="ego-head">
-            <span class="ego-title">👁 Sicht von <strong id="egoName">–</strong></span>
+            <span class="ego-title">Sicht von <strong id="egoName">–</strong></span>
             <span class="ego-summary" id="egoSummary"></span>
           </div>
           <svg id="egoSvg" viewBox="0 0 640 150" preserveAspectRatio="xMidYMid meet"></svg>
@@ -806,7 +809,7 @@
             <div class="coach-card mt-3">
               <div class="coach-card-title">
                 <span>Zirkuläre & Lösungsorientierte Fragen</span>
-                <button id="btnNextQuestion" class="btn btn-xs btn-outline" title="Neue Frage generieren">Würfeln 🎲</button>
+                <button id="btnNextQuestion" class="btn btn-xs btn-outline" title="Neue Frage generieren">Neue Frage</button>
               </div>
               
               <div class="question-box" id="activeQuestionCard">
@@ -905,23 +908,23 @@
         <div class="modal-body">
           <div class="export-options-grid">
             <div class="export-option-card" id="btnExportPng">
-              <div class="export-icon">🖼️</div>
+              <div class="export-icon"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg></div>
               <h4>Bild exportieren (PNG)</h4>
               <p>Hochauflösende Aufnahme des aktuellen Bretts mit Figuren und Blickachsen.</p>
             </div>
             <div class="export-option-card" id="btnExportJson">
-              <div class="export-icon">💾</div>
+              <div class="export-icon"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></div>
               <h4>Sitzung speichern (.json)</h4>
               <p>Vollständige Aufstellung mit allen Phasen, Figuren und Notizen als Datei.</p>
             </div>
             <div class="export-option-card" id="btnLoadJsonTrigger">
-              <div class="export-icon">📂</div>
+              <div class="export-icon"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></div>
               <h4>Sitzung laden (.json)</h4>
               <p>Eine zuvor gespeicherte Systembrett-Datei wieder öffnen.</p>
               <input type="file" id="jsonFileInput" accept=".json,.systembrett" style="display:none;">
             </div>
             <div class="export-option-card" id="btnPrintReport">
-              <div class="export-icon">📄</div>
+              <div class="export-icon"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
               <h4>Protokoll drucken / PDF</h4>
               <p>Druckfertiger Beratungsbericht mit Bild und Figurenübersicht für die Akte.</p>
             </div>

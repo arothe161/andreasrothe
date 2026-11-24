@@ -1,0 +1,1344 @@
+From f804cb80eed5380a03c305bd7ad44c6b7d3338f1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 23 Nov 2026 23:27:14 +0100
+Subject: [PATCH] =?UTF-8?q?Startseite=20=C3=BCberarbeitet=20(unslop):=20Ty?=
+ =?UTF-8?q?po,=20Kontrast,=20Hero-CTA,=20Cookie-Banner?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- style.css: Satzschreibung statt Großbuchstaben-Labels, Gewicht 400/500,
+  drei Textrollen, Akzent nur noch für Button und Systembrett-Punkt,
+  Akzent-Text mit 4,5:1 Kontrast, Raster auf 4px, ruhigere Hover- und
+  Fokus-Zustände, Footer-Listen ohne Aufzählungspunkte
+- Header: Flagge durch Textlink EN/DE ersetzt
+- Hero: neue H1, Angebote als Zeile darüber, Hauptbutton zu Meetergo
+  (wie auf der Unterseite), Erfahrungszeile unter dem Button
+- Texte: Nav "Leistungen" und "Coaching", keine Ausrufezeichen und
+  Schlusspunkte in Überschriften, Tippfehler in der Fehlermeldung
+- Klaro: ruhigerer Bannertext (DE/EN), Ablehnen und Zustimmen gleich gestaltet
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Ewr5D5FTfGsJZXHS5tyPkc
+---
+ _data/de.yml          |  17 +-
+ _data/en.yml          |  13 +-
+ _includes/header.html |   8 +-
+ _layouts/default.html |  18 ++
+ en/index.html         |   8 +-
+ index.html            |   8 +-
+ style.css             | 665 +++++++++++++++++++++++-------------------
+ 7 files changed, 399 insertions(+), 338 deletions(-)
+
+diff --git a/_data/de.yml b/_data/de.yml
+index f70b4f9..7921b62 100644
+--- a/_data/de.yml
++++ b/_data/de.yml
+@@ -1,7 +1,7 @@
+ # Navigation
+ nav_about: "Über mich"
+-nav_services: "Services"
+-nav_coaching: "Coaching Angebote"
++nav_services: "Leistungen"
++nav_coaching: "Coaching"
+ nav_testimonials: "Referenzen"
+ nav_contact: "Kontakt"
+ nav_lang: "EN"
+@@ -10,10 +10,11 @@ nav_lang_flag: "/assets/images/flag-en.svg"
+ nav_lang_title: "Switch to English version"
+ 
+ # Hero
+-hero_eyebrow: "+15 Jahre Führungskraft und Systemischer Coach"
+-hero_title_line1: "Executive Coaching · Interim Management · Lehre"
+-hero_sub: "Coaching für Personalverantwortliche, Teamleitungen und Führungskräfte in Unternehmen und Behörden. Ich unterstütze Führungskräfte, Teams und Gründer dabei, kontinuierlich zu lernen, klare Entscheidungen zu treffen, erfolgreiche Transformationen zu führen und nachhaltig zu agieren."
++hero_eyebrow: "Executive Coaching · Interim Management · Lehre"
++hero_title_line1: "Coaching für Führungskräfte in Unternehmen und Behörden"
++hero_sub: "Für Personalverantwortliche, Teamleitungen und Führungskräfte. Ich unterstütze Führungskräfte, Teams und Gründer dabei, kontinuierlich zu lernen, klare Entscheidungen zu treffen, erfolgreiche Transformationen zu führen und nachhaltig zu agieren."
+ hero_cta: "Kennenlerngespräch vereinbaren"
++hero_meta: "+15 Jahre Führungskraft und Systemischer Coach"
+ hero_stat_num: "15+"
+ #hero_stat_label: "Jahre Erfahrung in Führung & Skalierung"
+ hero_image_label: "Jahre Erfahrung in Führung bei Zalando, Redcare (Shop Apotheke) und Mister Spex."
+@@ -70,7 +71,7 @@ testi_2_quote: "„Die Kombination aus echter Führungserfahrung und systemische
+ # Kontakt
+ contact_label: "Kontakt"
+ contact_title_line1: "Lassen Sie uns ins"
+-contact_title_em: "Gespräch kommen."
++contact_title_em: "Gespräch kommen"
+ contact_p: "Vereinbaren Sie ein unverbindliches Erstgespräch (30 Min.). Wir besprechen Ihre aktuellen Herausforderungen und wie eine Zusammenarbeit aussehen kann."
+ contact_email_label: "E-Mail"
+ contact_email_val: "herr.rothe@t-online.de"
+@@ -92,9 +93,9 @@ contact_form_msg: "Ihre Nachricht"
+ contact_form_msg_ph: "Worum geht es in Ihrem Anliegen?"
+ contact_form_submit: "Nachricht senden"
+ 
+-contact_success_text: "Das hat geklappt! Ich werde mich in Kürze bei Ihnen melden."
++contact_success_text: "Das hat geklappt. Ich melde mich in Kürze bei Ihnen."
+ contact_success_close: "Schließen"
+-contact_error: "Da ist etwas schiefgelaufen. Bitte versuchen Sie es erneut oder schreiben sie direkt an herr.rothe@t-online.de."
++contact_error: "Da ist etwas schiefgelaufen. Bitte versuchen Sie es erneut oder schreiben Sie direkt an herr.rothe@t-online.de."
+ 
+ # Footer
+ footer_name: "Andreas Rothe · Leadership Coach und Trainer"
+diff --git a/_data/en.yml b/_data/en.yml
+index ad4b11f..c74b3bd 100644
+--- a/_data/en.yml
++++ b/_data/en.yml
+@@ -1,7 +1,7 @@
+ # Navigation
+ nav_about: "About"
+ nav_services: "Services"
+-nav_coaching: "Coaching Offers"
++nav_coaching: "Coaching"
+ nav_testimonials: "Testimonials"
+ nav_contact: "Contact"
+ nav_lang: "DE"
+@@ -10,12 +10,13 @@ nav_lang_flag: "/assets/images/flag-de.svg"
+ nav_lang_title: "Zur deutschen Version wechseln"
+ 
+ # Hero
+-hero_eyebrow: "15+ Years Leadership Experience · Systemic Coach"
+-hero_title_line1: "Coaching · Interim Leadership · Teaching"
++hero_eyebrow: "Coaching · Interim Leadership · Teaching"
++hero_title_line1: "Coaching for individuals, companies and public-sector organisations"
+ hero_title_em: ""
+ hero_title_line2: ""
+-hero_sub: "Coaching for individuals, companies and public-sector organisations. I support leaders, teams and founders in continuously learning, making clear decisions, leading successful transformation and acting sustainably."
++hero_sub: "I support leaders, teams and founders in continuously learning, making clear decisions, leading successful transformation and acting sustainably."
+ hero_cta: "Book an introductory conversation"
++hero_meta: "15+ Years Leadership Experience · Systemic Coach"
+ hero_stat_num: "15+"
+ # hero_stat_label: "Years of experience in leadership and scaling"
+ hero_image_label: "Years of leadership experience at Zalando, Redcare (Shop Apotheke) and Mister Spex."
+@@ -68,7 +69,7 @@ testi_2_role: ""
+ # Contact
+ contact_label: "Contact"
+ contact_title_line1: "Let’s start a"
+-contact_title_em: "conversation."
++contact_title_em: "conversation"
+ contact_p: "Book a no-obligation introductory conversation (30 minutes). We will discuss your current challenges and what working together could look like."
+ contact_email_label: "Email"
+ contact_email_val: "mail@andreas-rothe.de"
+@@ -90,7 +91,7 @@ contact_form_msg: "Your message"
+ contact_form_msg_ph: "How can I help you?"
+ contact_form_submit: "Send message"
+ 
+-contact_success_text: "Thank you! I will get back to you shortly."
++contact_success_text: "Thank you. I will get back to you shortly."
+ contact_success_close: "Close"
+ contact_error: "Something went wrong. Please try again."
+ 
+diff --git a/_includes/header.html b/_includes/header.html
+index e86d681..38d6bcd 100644
+--- a/_includes/header.html
++++ b/_includes/header.html
+@@ -24,13 +24,9 @@
+ 
+       <div class="lang-switch">
+         {% if page.lang == 'de' %}
+-          <a href="{{ '/en/' | relative_url }}" class="lang-icon-link" title="Switch to English version" aria-label="Switch to English version">
+-            <img src="{{ '/assets/icons/flag-en.svg' | relative_url }}" alt="English" class="lang-flag-icon">
+-          </a>
++          <a href="{{ '/en/' | relative_url }}" class="lang-link" lang="en" hreflang="en" title="Switch to English version" aria-label="Switch to English version">EN</a>
+         {% else %}
+-          <a href="{{ '/' | relative_url }}" class="lang-icon-link" title="Zur deutschen Version wechseln" aria-label="Zur deutschen Version wechseln">
+-            <img src="{{ '/assets/icons/flag-de.svg' | relative_url }}" alt="Deutsch" class="lang-flag-icon">
+-          </a>
++          <a href="{{ '/' | relative_url }}" class="lang-link" lang="de" hreflang="de" title="Zur deutschen Version wechseln" aria-label="Zur deutschen Version wechseln">DE</a>
+         {% endif %}
+       </div>
+     </div>
+diff --git a/_layouts/default.html b/_layouts/default.html
+index 98afa5a..a5d672f 100644
+--- a/_layouts/default.html
++++ b/_layouts/default.html
+@@ -76,6 +76,24 @@
+       var klaroConfig = {
+         acceptAll: true,
+         lang: '{{ page.lang | default: site.lang | default: "de" }}',
++        translations: {
++          de: {
++            consentNotice: {
++              description: 'Wir möchten Dienste für {purposes} aktivieren. Ihre Zustimmung können Sie jederzeit ändern oder widerrufen.',
++              learnMore: 'Auswählen'
++            },
++            decline: 'Ablehnen',
++            ok: 'Zustimmen'
++          },
++          en: {
++            consentNotice: {
++              description: 'We would like to enable services for {purposes}. You can change or withdraw your consent at any time.',
++              learnMore: 'Choose'
++            },
++            decline: 'Decline',
++            ok: 'Accept'
++          }
++        },
+         services: [
+           {
+             name: 'google-analytics',
+diff --git a/en/index.html b/en/index.html
+index fa2d303..55d0150 100644
+--- a/en/index.html
++++ b/en/index.html
+@@ -12,14 +12,12 @@ description: Coaching for individuals and teams in companies and public-sector o
+ <section id="hero">
+   <div class="hero-text">
+     <p class="hero-eyebrow">{{ site.data[page.lang].hero_eyebrow }}</p>
+-    <h1 class="hero-title">
+-      {{ site.data[page.lang].hero_title_line1 }}<br>
+-      <em>{{ site.data[page.lang].hero_title_em }}</em> {{ site.data[page.lang].hero_title_line2 }}
+-    </h1>
++    <h1 class="hero-title">{{ site.data[page.lang].hero_title_line1 }}</h1>
+     <p class="hero-sub">
+       {{ site.data[page.lang].hero_sub }}
+     </p>
+-    <!-- <a href="#kontakt" class="btn-submit" style="text-decoration:none; display:inline-block;">{{ site.data[page.lang].hero_cta }}</a> -->
++    <a href="https://cal.meetergo.com/andreasrothe/30-min-kennenlernen" target="_blank" rel="noopener" class="btn-submit">{{ site.data[page.lang].hero_cta }}</a>
++    <p class="hero-meta">{{ site.data[page.lang].hero_meta }}</p>
+   </div>
+   <div class="hero-image">
+     <img
+diff --git a/index.html b/index.html
+index 852ac24..e373993 100644
+--- a/index.html
++++ b/index.html
+@@ -11,14 +11,12 @@ description: Coaching für Führungskräfte und Teams. Ich unterstütze Sie, kla
+ <section id="hero">
+   <div class="hero-text">
+     <p class="hero-eyebrow">{{ site.data[page.lang].hero_eyebrow }}</p>
+-    <h1 class="hero-title">
+-      {{ site.data[page.lang].hero_title_line1 }}<br>
+-      <em>{{ site.data[page.lang].hero_title_em }}</em> {{ site.data[page.lang].hero_title_line2 }}
+-    </h1>
++    <h1 class="hero-title">{{ site.data[page.lang].hero_title_line1 }}</h1>
+     <p class="hero-sub">
+       {{ site.data[page.lang].hero_sub }}
+     </p>
+-<!--    <a href="#kontakt" class="btn-submit" style="text-decoration:none; display:inline-block;">{{ site.data[page.lang].hero_cta }}</a> -->
++    <a href="https://cal.meetergo.com/andreasrothe/30-min-kennenlernen" target="_blank" rel="noopener" class="btn-submit">{{ site.data[page.lang].hero_cta }}</a>
++    <p class="hero-meta">{{ site.data[page.lang].hero_meta }}</p>
+   </div>
+   <div class="hero-image">
+     <img
+diff --git a/style.css b/style.css
+index 2c5dbfe..f7f05da 100644
+--- a/style.css
++++ b/style.css
+@@ -1,16 +1,43 @@
++/* andreas-rothe.de – Site-Styles, überarbeitet mit unslop (Polish-Modus)
++   Palette, Schriften und Layout bleiben wie bisher.
++   Der Klaro-Block am Ende muss NACH dem Klaro-Stylesheet geladen werden. */
++
+ *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+ :root {
+-  --black: #0e0e0c;
++  /* Flächen */
+   --white: #faf9f6;
+   --stone: #f0ede6;
++  --black: #0e0e0c;
+   --border: #dfdbd1;
++  --border-strong: #cdc7b8;
++
++  /* Text auf hellem Grund: drei Rollen */
++  --text: #0e0e0c;
++  --text-2: #4a4944;
++  --text-3: #6b685f;
++
++  /* Text auf dunklem Grund: drei Rollen */
++  --on-dark: #faf9f6;
++  --on-dark-2: #d0cec8;
++  --on-dark-3: #a09e98;
++
++  /* Akzent: Füllung und Punkt (--accent), Text auf hellem Grund (--accent-text) */
+   --accent: #d4a373;
+-  --accent-dark: #b8824f;
+-  --muted: #8c897f;
++  --accent-hover: #c99560;
++  --accent-text: #8a5a2b;
++
++  /* alte Namen, damit Unterseiten mit Inline-Styles weiter funktionieren */
++  --accent-dark: var(--accent-text);
++  --muted: var(--text-3);
++
+   --serif: 'Cormorant Garamond', Georgia, serif;
+   --sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+   --nav-h: 72px;
++
++  --ease: cubic-bezier(0.22, 1, 0.36, 1);
++  --t-fast: 150ms;
++  --t-menu: 200ms;
+ }
+ 
+ html { scroll-behavior: smooth; }
+@@ -23,42 +50,40 @@ html, body {
+ body {
+   font-family: var(--sans);
+   background: var(--white);
+-  color: var(--black);
++  color: var(--text);
+   font-size: 1rem;
++  font-weight: 400;
+   line-height: 1.7;
+ }
+ 
+-body.nav-open {
+-  overflow: hidden;
+-}
++body.nav-open { overflow: hidden; }
+ 
+ img, svg, video {
+   max-width: 100%;
+   display: block;
+ }
+ 
+-/* Desktop: Rand um Hero-Foto entfernen, Position bleibt */
+-.hero-image:has(.hero-image-photo) {
+-  padding: 0;
+-  gap: 0;
++:focus-visible {
++  outline: 2px solid var(--accent-text);
++  outline-offset: 4px;
+ }
+ 
+-/* ── NAV ── */
++/* Navigation */
++
+ nav {
+   position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+   display: flex; justify-content: space-between; align-items: center;
+   padding: 0 4rem; height: var(--nav-h);
+-  background: rgba(250,249,246,0.96);
+-  backdrop-filter: blur(12px);
++  background: var(--white);
+   border-bottom: 1px solid var(--border);
+ }
+ 
+ .nav-logo {
+   font-family: var(--serif);
+-  font-size: 1.35rem;
++  font-size: 1.375rem;
+   font-weight: 400;
+   letter-spacing: 0.04em;
+-  color: var(--black);
++  color: var(--text);
+   text-decoration: none;
+   text-align: center;
+   flex-shrink: 0;
+@@ -74,51 +99,40 @@ nav {
+ 
+ .nav-links {
+   display: flex;
++  align-items: center;
+   gap: 2.5rem;
+   list-style: none;
+ }
+ 
+ .nav-links a {
+-  font-size: 0.8rem;
+-  letter-spacing: 0.1em;
+-  text-transform: uppercase;
+-  color: var(--black);
++  font-size: 0.9375rem;
++  letter-spacing: 0.01em;
++  color: var(--text);
+   text-decoration: none;
+-  transition: color 0.2s;
++  transition: color var(--t-fast) var(--ease);
+   font-weight: 400;
+ }
+ 
+-.nav-links a:hover { color: var(--accent-dark); }
++.nav-links a:hover { color: var(--accent-text); }
+ 
+ .lang-switch {
+   display: flex;
+   align-items: center;
+ }
+ 
+-.lang-icon-link {
+-  display: inline-flex;
+-  align-items: center;
+-  justify-content: center;
+-  transition: transform 0.2s ease, opacity 0.2s ease;
+-  border-bottom: none !important;
+-}
+-
+-.lang-icon-link:hover {
+-  transform: scale(1.1);
+-  opacity: 0.85;
++.lang-link {
++  font-size: 0.9375rem;
++  letter-spacing: 0.04em;
++  color: var(--text-3);
++  text-decoration: none;
++  transition: color var(--t-fast) var(--ease);
+ }
++.lang-link:hover { color: var(--accent-text); }
+ 
+-.lang-flag-icon {
+-  width: 22px;
+-  height: 22px;
+-  border-radius: 50%;
+-  display: block;
+-  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+-}
+-.social-link { color: inherit; display: inline-flex; }
+-.social-link:hover { color: #0a66c2; }
++.social-link { color: var(--text); display: inline-flex; transition: color var(--t-fast) var(--ease); }
++.social-link svg { width: 20px; height: 20px; }
++.social-link:hover { color: var(--accent-text); }
+ 
+-/* Hamburger Button */
+ .nav-toggle {
+   display: none;
+   background: none;
+@@ -130,33 +144,28 @@ nav {
+   flex-direction: column;
+   justify-content: center;
+   align-items: center;
+-  gap: 5px;
++  gap: 4px;
+   width: 40px;
+   height: 40px;
+ }
+ 
+ .hamburger-bar {
+   display: block;
+-  width: 22px;
++  width: 24px;
+   height: 2px;
+-  background: var(--black);
++  background: var(--text);
+   border-radius: 1px;
+-  transition: transform 0.3s ease, opacity 0.3s ease;
++  transition: transform var(--t-menu) var(--ease), opacity var(--t-menu) var(--ease);
+ }
+ 
+-.nav-toggle.active .hamburger-bar:nth-child(1) {
+-  transform: translateY(7px) rotate(45deg);
+-}
+-.nav-toggle.active .hamburger-bar:nth-child(2) {
+-  opacity: 0;
+-}
+-.nav-toggle.active .hamburger-bar:nth-child(3) {
+-  transform: translateY(-7px) rotate(-45deg);
+-}
++.nav-toggle.active .hamburger-bar:nth-child(1) { transform: translateY(6px) rotate(45deg); }
++.nav-toggle.active .hamburger-bar:nth-child(2) { opacity: 0; }
++.nav-toggle.active .hamburger-bar:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
++
++/* Abschnitte */
+ 
+-/* ── SECTIONS ── */
+ section {
+-  padding: 1rem 12vw 2rem;
++  padding: 5rem 12vw;
+   max-width: 100%;
+ }
+ .divider {
+@@ -166,11 +175,8 @@ section {
+ }
+ .hero-image {
+   align-self: start;
+-  margin-top: 2.5rem;
+ }
+ 
+-/* ── HERO & SPLIT SECTIONS ── */
+-
+ #hero, .lp-split-section {
+   min-height: 60vh;
+   display: grid;
+@@ -188,63 +194,66 @@ section {
+     "title body"
+     "credentials body";
+ }
+-.lp-split-section.lp-split-section--label .lp-split-text {
+-  grid-area: title;
+-}
+-.lp-split-section.lp-split-section--label .about-credentials {
+-  grid-area: credentials;
+-  margin-top: 0;
+-}
+-.lp-split-section.lp-split-section--label .about-body {
+-  grid-area: body;
+-}
+-
+-@media (max-width: 900px) {
+-  .lp-split-section.lp-split-section--label {
+-    grid-template-columns: 1fr;
+-    grid-template-areas:
+-      "title"
+-      "body"
+-      "credentials";
+-    row-gap: 1rem;
+-  }
+-  .lp-split-section.lp-split-section--label .about-credentials {
+-    margin-top: 2rem;
+-  }
+-}
++.lp-split-section.lp-split-section--label .lp-split-text { grid-area: title; }
++.lp-split-section.lp-split-section--label .about-credentials { grid-area: credentials; margin-top: 0; }
++.lp-split-section.lp-split-section--label .about-body { grid-area: body; }
+ 
+-/* Nur die erste Split-Sektion braucht Abstand für die fixe Navigation */
+ #hero,
+ .lp-split-section:first-of-type {
+-  padding-top: calc(var(--nav-h) + 2rem);
++  padding-top: calc(var(--nav-h) + 2.5rem);
+ }
+ 
+ .hero-text, .lp-split-text { min-width: 0; }
+-.hero-eyebrow {
+-  font-size: 0.75rem;
+-  letter-spacing: 0.15em;
+-  text-transform: uppercase;
+-  color: var(--accent-dark);
++
++/* Eyebrow und Abschnittslabels: Satzschreibung, Systembrett-Punkt als Signatur */
++.hero-eyebrow,
++.section-label,
++.eyebrow {
++  font-size: 0.9375rem;
++  letter-spacing: 0.02em;
++  color: var(--text-3);
+   margin-bottom: 1.25rem;
+-  font-weight: 400;
++  font-weight: 500;
++}
++.hero-eyebrow::before,
++.section-label::before,
++.eyebrow::before {
++  content: '';
++  display: inline-block;
++  width: 8px;
++  height: 8px;
++  border-radius: 50%;
++  background: var(--accent);
++  margin-right: 12px;
++  vertical-align: 1px;
+ }
++
+ .hero-title {
+   font-family: var(--serif);
+   font-size: clamp(2.4rem, 3.5vw, 3.8rem);
+-  font-weight: 300;
++  font-weight: 400;
+   line-height: 1.15;
+   letter-spacing: -0.01em;
+   margin-bottom: 1.5rem;
+   word-wrap: break-word;
++  text-wrap: balance;
+ }
+-.hero-title em { font-style: italic; color: var(--accent-dark); }
++.hero-title em { font-style: normal; color: var(--accent-text); }
+ .hero-sub {
+-  font-size: 1.05rem;
+-  color: #5a5850;
+-  font-weight: 300;
+-  margin-bottom: 2.25rem;
+-  max-width: 480px;
++  font-size: 1.125rem;
++  color: var(--text-2);
++  font-weight: 400;
++  margin-bottom: 2rem;
++  max-width: 32rem;
+ }
++.hero-text .btn-submit { margin-top: 0; }
++.hero-meta {
++  margin-top: 1.5rem;
++  margin-bottom: 0;
++  font-size: 0.9375rem;
++  color: var(--text-3);
++}
++
+ .hero-image {
+   background: var(--stone);
+   height: 400px;
+@@ -252,13 +261,12 @@ section {
+   flex-direction: column;
+   justify-content: flex-end;
+   padding: 1rem;
+-  margin-top: 0;
+   position: relative;
+   overflow: hidden;
+ }
+-/* Foto in der Hero-Box der Startseiten */
+-.hero-image:has(.hero-image-photo)::before {
+-  display: none;
++.hero-image:has(.hero-image-photo) {
++  padding: 0;
++  gap: 0;
+ }
+ .hero-image-photo {
+   display: block;
+@@ -266,28 +274,12 @@ section {
+   height: 100%;
+   object-fit: cover;
+ }
+-.hero-image::before {
+-  content: '';
+-  position: absolute;
+-  top: 0; left: 0; right: 0; bottom: 0;
+-  background-image:
+-    radial-gradient(ellipse at 30% 20%, rgba(212,163,115,0.2) 0%, transparent 60%),
+-    radial-gradient(ellipse at 80% 80%, rgba(14,14,12,0.06) 0%, transparent 50%),
+-    repeating-linear-gradient(
+-      -45deg,
+-      transparent,
+-      transparent 28px,
+-      rgba(223,219,209,0.5) 28px,
+-      rgba(223,219,209,0.5) 29px
+-    );
+-  pointer-events: none;
+-}
+ .hero-image-label {
+   position: relative;
+   font-family: var(--serif);
+-  font-size: 1.6rem;
+-  font-weight: 300;
+-  color: var(--black);
++  font-size: 1.625rem;
++  font-weight: 400;
++  color: var(--text);
+   line-height: 1.3;
+ }
+ .hero-stat {
+@@ -297,40 +289,34 @@ section {
+ .hero-stat-num {
+   font-family: var(--serif);
+   font-size: 3rem;
+-  font-weight: 300;
+-  color: var(--accent-dark);
++  font-weight: 400;
++  color: var(--accent-text);
+   line-height: 1;
++  font-variant-numeric: tabular-nums;
+ }
+ .hero-stat-label {
+-  font-size: 0.72rem;
+-  letter-spacing: 0.1em;
+-  text-transform: uppercase;
+-  color: var(--muted);
++  font-size: 0.875rem;
++  letter-spacing: 0.01em;
++  color: var(--text-3);
+ }
+ 
+-.section-label {
+-  font-size: 0.75rem;
+-  letter-spacing: 0.15em;
+-  text-transform: uppercase;
+-  color: var(--accent-dark);
+-  margin-bottom: 0.75rem;
+-  font-weight: 400;
+-}
+ .section-title {
+   font-family: var(--serif);
+   font-size: clamp(2rem, 3.5vw, 3rem);
+-  font-weight: 300;
++  font-weight: 400;
+   line-height: 1.2;
+   margin-bottom: 1.5rem;
++  text-wrap: balance;
+ }
+-.section-title em { font-style: italic; }
++.section-title em { font-style: normal; color: var(--accent-text); }
+ .about-body { min-width: 0; }
+ .about-body p, .lp-split-text p {
+-  color: #4a4944;
+-  font-weight: 300;
++  color: var(--text-2);
++  font-weight: 400;
+   margin-bottom: 1.25rem;
+   max-width: 620px;
+ }
++.lp-split-text .hero-sub { max-width: 620px; }
+ .about-credentials {
+   margin-top: 2.5rem;
+   display: grid;
+@@ -339,30 +325,30 @@ section {
+   max-width: 620px;
+ }
+ .credential {
+-  border-left: 2px solid var(--accent);
+-  padding-left: 1rem;
++  border-top: 1px solid var(--border-strong);
++  padding-top: 1rem;
+ }
+ .credential-title {
+-  font-size: 0.75rem;
+-  letter-spacing: 0.1em;
+-  text-transform: uppercase;
+-  color: var(--muted);
++  font-size: 0.875rem;
++  letter-spacing: 0.01em;
++  color: var(--text-3);
++  font-weight: 500;
+   margin-bottom: 0.25rem;
+ }
+ .credential-text {
+-  font-size: 0.9rem;
++  font-size: 0.9375rem;
+   font-weight: 400;
++  color: var(--text);
+ }
+ 
+-/* ── ANGEBOTE ── */
++/* Leistungen */
++
+ #angebote {
+   background: var(--stone);
+   max-width: 100%;
+ }
+-.angebote-header {
+-  margin-top: 1.5rem;
+-  margin-bottom: 1.5rem;
+-}
++.angebote-header { margin-bottom: 2rem; }
++.angebote-header .hero-eyebrow { margin-bottom: 0; }
+ .angebote-grid {
+   display: grid;
+   grid-template-columns: repeat(3, 1fr);
+@@ -375,18 +361,19 @@ section {
+   display: flex;
+   flex-direction: column;
+   justify-content: space-between;
+-  transition: transform 0.2s, box-shadow 0.2s;
++  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+ }
+ .angebot-card:hover {
+-  transform: translateY(-3px);
+-  box-shadow: 0 12px 32px rgba(14,14,12,0.06);
++  border-color: var(--border-strong);
++  background-color: #fdfcfa;
+ }
+ .angebot-num {
+   font-family: var(--serif);
+   font-size: 2rem;
+   color: var(--border);
+-  font-weight: 300;
++  font-weight: 400;
+   margin-bottom: 1.5rem;
++  font-variant-numeric: tabular-nums;
+ }
+ .angebot-title {
+   font-family: var(--serif);
+@@ -396,77 +383,76 @@ section {
+   line-height: 1.25;
+ }
+ .angebot-desc {
+-  font-size: 0.88rem;
+-  color: #5a5850;
+-  font-weight: 300;
++  font-size: 0.9375rem;
++  color: var(--text-2);
++  font-weight: 400;
+   line-height: 1.65;
+   margin-bottom: 2rem;
+   flex-grow: 1;
+ }
+ .angebot-link {
+-  font-size: 0.75rem;
+-  letter-spacing: 0.1em;
+-  text-transform: uppercase;
+-  color: var(--accent-dark);
++  font-size: 0.9375rem;
++  letter-spacing: 0.01em;
++  color: var(--text);
+   text-decoration: none;
+   display: flex;
+   align-items: center;
+   gap: 0.5rem;
+   font-weight: 500;
++  transition: color var(--t-fast) var(--ease);
+ }
++.angebot-link:hover { color: var(--accent-text); }
+ 
+-/* ── TESTIMONIALS ── */
+-#testimonials {
+-  padding-bottom: 7rem;
+-}
+-.testi-header {
+-  margin-bottom: 3.5rem;
+-}
++/* Referenzen (derzeit auskommentiert) */
++
++#testimonials { padding-bottom: 6rem; }
++.testi-header { margin-bottom: 3.5rem; }
+ .testi-grid {
+   display: grid;
+   grid-template-columns: 1fr 1fr;
+   gap: 2rem;
+ }
+ .testi-card {
+-  border-left: 2px solid var(--accent);
++  border-top: 1px solid var(--border-strong);
+   padding: 2rem 2.25rem;
+   background: var(--stone);
+ }
+ .testi-quote {
+   font-family: var(--serif);
+-  font-size: 1.35rem;
+-  font-style: italic;
++  font-size: 1.375rem;
++  font-style: normal;
+   line-height: 1.5;
+-  color: var(--black);
++  color: var(--text);
+   margin-bottom: 1.5rem;
+-  font-weight: 300;
++  font-weight: 400;
+ }
+ .testi-author {
+-  font-size: 0.8rem;
+-  letter-spacing: 0.08em;
+-  text-transform: uppercase;
+-  color: var(--muted);
+-  font-weight: 400;
++  font-size: 0.875rem;
++  letter-spacing: 0.01em;
++  color: var(--text-3);
++  font-weight: 500;
+ }
+ .testi-author span {
+   display: block;
+-  font-size: 0.75rem;
+-  text-transform: none;
++  font-size: 0.875rem;
+   letter-spacing: 0;
+-  color: #8c897f;
+-  margin-top: 0.2rem;
+-  font-style: normal;
++  color: var(--text-3);
++  margin-top: 0.25rem;
++  font-weight: 400;
+ }
+ 
+-/* ── KONTAKT ── */
++/* Kontakt */
++
+ #kontakt {
+   background: var(--black);
+-  color: var(--white);
+-  padding: 6rem 12vw 7rem;
++  color: var(--on-dark);
++  padding: 6rem 12vw;
+   max-width: 100%;
+ }
+-#kontakt .section-label { color: var(--accent); }
+-#kontakt .section-title { color: var(--white); }
++#kontakt .section-label { color: var(--on-dark-3); }
++#kontakt .section-title { color: var(--on-dark); }
++#kontakt .section-title em { color: var(--accent); }
++#kontakt :focus-visible { outline-color: var(--accent); }
+ .kontakt-inner {
+   display: grid;
+   grid-template-columns: 1fr 1.2fr;
+@@ -475,159 +461,158 @@ section {
+ }
+ .kontakt-text { min-width: 0; }
+ .kontakt-text p {
+-  color: #a09e98;
+-  font-weight: 300;
++  color: var(--on-dark-2);
++  font-weight: 400;
+   margin-bottom: 2rem;
+ }
+ .kontakt-info { margin-top: 2.5rem; }
+ .kontakt-info-item {
+   display: flex;
+   align-items: baseline;
+-  margin-bottom: 0.85rem;
+-  font-size: 0.9rem;
++  margin-bottom: 0.75rem;
++  font-size: 0.9375rem;
+   flex-wrap: wrap;
+ }
+ .kontakt-info-label {
+-  font-size: 0.7rem;
+-  letter-spacing: 0.12em;
+-  text-transform: uppercase;
+-  color: var(--accent);
++  font-size: 0.875rem;
++  letter-spacing: 0.01em;
++  color: var(--on-dark-3);
+   min-width: 6rem;
+ }
+-.kontakt-info-val { color: #d0cec8; }
++.kontakt-info-val { color: var(--on-dark-2); }
+ .kontakt-form { min-width: 0; }
+ .form-row { margin-bottom: 1.25rem; }
+ .form-label {
+   display: block;
+-  font-size: 0.72rem;
+-  letter-spacing: 0.1em;
+-  text-transform: uppercase;
+-  color: #a09e98;
+-  margin-bottom: 0.4rem;
++  font-size: 0.875rem;
++  letter-spacing: 0.01em;
++  color: var(--on-dark-2);
++  margin-bottom: 0.5rem;
+ }
+ .form-input, .form-select, .form-textarea {
+   width: 100%;
+   max-width: 100%;
+   background: rgba(255,255,255,0.06);
+   border: 1px solid rgba(255,255,255,0.15);
+-  color: var(--white);
+-  padding: 0.8rem 1rem;
++  color: var(--on-dark);
++  padding: 0.75rem 1rem;
+   font-family: var(--sans);
+-  font-size: 0.9rem;
+-  font-weight: 300;
++  font-size: 0.9375rem;
++  font-weight: 400;
+   outline: none;
+-  transition: border-color 0.2s;
++  transition: border-color var(--t-fast) var(--ease);
+ }
+-.form-input:focus, .form-select:focus, .form-textarea:focus {
+-  border-color: var(--accent);
++.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
++.form-input:focus-visible, .form-select:focus-visible, .form-textarea:focus-visible {
++  outline: 2px solid var(--accent);
++  outline-offset: 2px;
+ }
+ .form-select option {
+   background: #1a1a18;
+-  color: var(--white);
++  color: var(--on-dark);
+ }
+ .form-textarea { height: 120px; resize: vertical; }
+ 
++/* Button: Formular und Hero */
++
+ .btn-submit {
+   display: inline-block;
+   background: var(--accent);
+   color: var(--black);
+-  padding: 0.9rem 2.25rem;
++  padding: 1rem 2rem;
+   font-family: var(--sans);
+-  font-size: 0.78rem;
+-  letter-spacing: 0.12em;
+-  text-transform: uppercase;
++  font-size: 0.9375rem;
++  line-height: 1.5;
++  letter-spacing: 0.01em;
+   font-weight: 500;
+   border: none;
+   cursor: pointer;
+-  transition: background 0.2s;
++  text-decoration: none;
++  transition: background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+   margin-top: 0.5rem;
+ }
+-.btn-submit:hover { background: #e0b080; }
++.btn-submit:hover { background: var(--accent-hover); }
++.btn-submit:active { transform: scale(0.98); }
++
++/* Footer */
+ 
+-/* ── FOOTER ── */
+ footer {
+   background: #080807;
+   padding: 2.5rem 12vw;
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+-  font-size: 0.75rem;
+-  color: rgba(255,255,255,0.3);
++  font-size: 0.8125rem;
++  color: var(--on-dark-3);
+   flex-wrap: wrap;
+   gap: 0.5rem;
+ }
+-footer a { color: inherit; text-decoration: none; }
++footer a { color: inherit; text-decoration: none; transition: color var(--t-fast) var(--ease); }
+ footer a:hover { color: var(--accent); }
++footer ul {
++  list-style: none;
++  display: flex;
++  flex-wrap: wrap;
++  justify-content: flex-end;
++  gap: 0.5rem 1.5rem;
++}
++footer ul + ul { margin-top: 0.5rem; }
++
++/* Unterseiten */
+ 
+-/* ── PAGES: IMPRESSUM & DATENSCHUTZ ── */
+ .page-container {
+   max-width: 680px;
+   margin: 0 auto;
+   padding: calc(var(--nav-h) + 4rem) 6vw 5rem;
+ }
+ 
+-.eyebrow {
+-  font-size: 0.75rem;
+-  letter-spacing: 0.15em;
+-  text-transform: uppercase;
+-  color: var(--accent-dark);
+-  margin-bottom: 1rem;
+-  font-weight: 400;
+-}
+-
+ .page-container h1 {
+   font-family: var(--serif);
+   font-size: 2.8rem;
+-  font-weight: 300;
++  font-weight: 400;
+   line-height: 1.15;
+   margin-bottom: 3rem;
+ }
+ 
+ .page-container h2 {
+   font-family: var(--serif);
+-  font-size: 1.4rem;
++  font-size: 1.5rem;
+   font-weight: 400;
+   margin-top: 2.5rem;
+   margin-bottom: 0.75rem;
+-  color: var(--black);
++  color: var(--text);
+ }
+ 
+ .page-container h3 {
+   font-family: var(--sans);
+-  font-size: 0.9rem;
++  font-size: 1rem;
+   font-weight: 500;
+-  letter-spacing: 0.05em;
+-  text-transform: uppercase;
+-  color: var(--accent-dark);
++  color: var(--text);
+   margin-top: 1.5rem;
+   margin-bottom: 0.5rem;
+ }
+ 
+ .page-container p {
+-  color: #4a4944;
+-  font-weight: 300;
++  color: var(--text-2);
++  font-weight: 400;
+   margin-bottom: 0.75rem;
+ }
+ 
+ .page-container ul {
+-  color: #4a4944;
+-  font-weight: 300;
++  color: var(--text-2);
++  font-weight: 400;
+   margin: 0.5rem 0 0.75rem 1.5rem;
+ }
+ 
+-.page-container ul li {
+-  margin-bottom: 0.3rem;
+-}
++.page-container ul li { margin-bottom: 0.25rem; }
+ 
+ .page-container a {
+-  color: var(--accent-dark);
++  color: var(--accent-text);
+   text-decoration: none;
+-  border-bottom: 1px solid var(--border);
+-}
+-
+-.page-container a:hover {
+-  border-color: var(--accent-dark);
++  border-bottom: 1px solid var(--border-strong);
++  transition: border-color var(--t-fast) var(--ease);
+ }
++.page-container a:hover { border-color: var(--accent-text); }
+ 
+ .page-container .divider {
+   height: 1px;
+@@ -637,36 +622,26 @@ footer a:hover { color: var(--accent); }
+ 
+ .info-box {
+   background: var(--stone);
+-  border-left: 3px solid var(--accent-dark);
++  border-left: 3px solid var(--border-strong);
+   padding: 1rem 1.25rem;
+   margin: 1.5rem 0;
+-  font-size: 0.9rem;
+-  color: var(--muted);
+-  font-weight: 300;
++  font-size: 0.9375rem;
++  color: var(--text-3);
++  font-weight: 400;
+ }
+ 
+-/* ══════════════════════════════════════════
+-   RESPONSIVE — Tablet / Mobile
+-   ══════════════════════════════════════════ */
++/* Responsive */
++
+ @media (max-width: 900px) {
+-  /* Mobile: Hero-Foto randlos, volle Breite */
+   .hero-image:has(.hero-image-photo) {
+-    margin-left: -1.5rem;
+-    margin-right: -1.5rem;
+-    width: calc(100% + 3rem);
++    margin-left: -6vw;
++    margin-right: -6vw;
++    width: calc(100% + 12vw);
+   }
+ 
+-  nav {
+-    padding: 0 1.5rem;
+-  }
++  nav { padding: 0 1.5rem; }
+ 
+-  .angebote-header {
+-    margin-top: 1.5rem;
+-  }
+-
+-  .nav-toggle {
+-    display: flex;
+-  }
++  .nav-toggle { display: flex; }
+ 
+   .nav-menu {
+     position: fixed;
+@@ -675,7 +650,7 @@ footer a:hover { color: var(--accent); }
+     width: 100vw;
+     height: 100vh;
+     height: 100dvh;
+-    background: #faf9f6;
++    background: var(--white);
+     flex-direction: column;
+     justify-content: center;
+     align-items: center;
+@@ -683,8 +658,8 @@ footer a:hover { color: var(--accent); }
+     padding: 2rem;
+     opacity: 0;
+     pointer-events: none;
+-    transform: translateY(-10px);
+-    transition: opacity 0.25s ease, transform 0.25s ease;
++    transform: translateY(-8px);
++    transition: opacity var(--t-menu) var(--ease), transform var(--t-menu) var(--ease);
+     z-index: 1001;
+   }
+ 
+@@ -703,7 +678,7 @@ footer a:hover { color: var(--accent); }
+ 
+   .nav-links a {
+     font-size: 1.25rem;
+-    letter-spacing: 0.15em;
++    letter-spacing: 0;
+     font-weight: 400;
+   }
+ 
+@@ -714,38 +689,28 @@ footer a:hover { color: var(--accent); }
+     width: 120px;
+     justify-content: center;
+   }
++  .lang-link { font-size: 1.125rem; }
+ 
+-  .lang-flag-icon {
+-    width: 36px;
+-    height: 36px;
+-  }
+-
+-  section { padding: 0.5rem 6vw 1rem; }
+-  section:first-of-type { padding-top: calc(var(--nav-h) + 3rem); }
+-
++  section { padding: 3.5rem 6vw; }
+   #hero, .lp-split-section {
+     grid-template-columns: 1fr;
+     min-height: auto;
+     gap: 3rem;
+   }
+-
+-  /* Nur die erste Split-Sektion braucht auf Mobilgeräten Abstand zur festen Navigation */
+   #hero,
+   .lp-split-section:first-of-type {
+     padding-top: calc(var(--nav-h) + 2rem);
+   }
++  #kontakt { padding: 4rem 6vw; }
+   .hero-image { height: 240px; order: -1; }
+   .hero-sub { max-width: none; }
+-
+-  /* #ueber-mich { grid-template-columns: 1fr; gap: 2rem; }*/
+   .about-credentials { grid-template-columns: 1fr 1fr; }
+-
+   .angebote-grid {
+     display: flex;
+     overflow-x: auto;
+     scroll-snap-type: x mandatory;
+     -webkit-overflow-scrolling: touch;
+-    gap: 1px;
++    gap: 1rem;
+     margin: 0 -6vw;
+     padding: 0 6vw;
+     scrollbar-width: none;
+@@ -755,34 +720,38 @@ footer a:hover { color: var(--accent); }
+     flex: 0 0 85%;
+     scroll-snap-align: start;
+   }
+-
+   .testi-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+   .kontakt-inner { grid-template-columns: 1fr; gap: 3rem; }
+ }
+ 
+ @media (max-width: 600px) {
+   :root { --nav-h: 64px; }
+-  section { padding: 0.5rem 5vw; }
++  section { padding: 3rem 5vw; }
++  #kontakt { padding: 4rem 5vw; }
++  .hero-image:has(.hero-image-photo) {
++    margin-left: -5vw;
++    margin-right: -5vw;
++    width: calc(100% + 10vw);
++  }
++  footer ul { justify-content: flex-start; }
++  .angebote-grid { margin: 0 -5vw; padding: 0 5vw; }
+   .divider { margin: 0 5vw; }
+-
+   .hero-title { font-size: clamp(2rem, 8vw, 2.6rem); }
+   .hero-image { height: 200px; }
+   .hero-image-portrait { height: 240px; }
+-  .hero-stat-num { font-size: 2.2rem; }
+-
++  .hero-stat-num { font-size: 2.25rem; }
+   .section-title { font-size: clamp(1.6rem, 6vw, 2.2rem); }
+   .about-credentials { grid-template-columns: 1fr; }
+-
+-  .angebot-card { flex-basis: 90%; padding: 1rem 1.5rem; }
++  .angebot-card { flex-basis: 90%; padding: 2rem 1.5rem; }
+   .testi-card { padding: 1.75rem; }
+-
+   .page-container { padding: calc(var(--nav-h) + 3rem) 5vw 4rem; }
+   .page-container h1 { font-size: 2.1rem; }
+-  .kontakt {padding: 2.5rem}
+   .kontakt-info-item { flex-wrap: wrap; }
+   footer { flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 1.5rem 5vw; }
+ }
+ 
++/* Kontakt-Overlay */
++
+ .kontakt-overlay {
+   position: fixed;
+   inset: 0;
+@@ -793,7 +762,7 @@ footer a:hover { color: var(--accent); }
+   z-index: 2000;
+   opacity: 0;
+   pointer-events: none;
+-  transition: opacity 0.25s ease;
++  transition: opacity var(--t-menu) var(--ease);
+ }
+ .kontakt-overlay.open {
+   opacity: 1;
+@@ -808,9 +777,9 @@ footer a:hover { color: var(--accent); }
+ }
+ .kontakt-overlay-text {
+   font-family: var(--serif);
+-  font-size: 1.4rem;
+-  font-weight: 300;
+-  color: var(--black);
++  font-size: 1.5rem;
++  font-weight: 400;
++  color: var(--text);
+   margin-bottom: 2rem;
+   line-height: 1.4;
+ }
+@@ -818,8 +787,88 @@ footer a:hover { color: var(--accent); }
+   display: none;
+   color: #d87b72;
+   margin-top: 1rem;
+-  font-size: 0.85rem;
++  font-size: 0.875rem;
++}
++.kontakt-form-error.is-visible { display: block; }
++
++@media (prefers-reduced-motion: reduce) {
++  html { scroll-behavior: auto; }
++  *, *::before, *::after { transition-duration: 0.01ms !important; }
++}
++
++/* ---------------------------------------------------------------
++   Klaro-Cookie-Banner: gleiche Optik wie die Seite.
++   Nach dem Klaro-Stylesheet laden. Die ID #klaro sorgt dafür, dass
++   die Regeln unabhängig von der Reihenfolge gewinnen.
++   --------------------------------------------------------------- */
++
++#klaro .klaro {
++  --font-family: var(--sans);
++  --font-size: 15px;
++  --border-radius: 0;
++  --dark1: #0e0e0c;
++  --dark2: #2b2b28;
++  --dark3: #a09e98;
++  --light1: #faf9f6;
++  --light2: #cdc7b8;
++  --light3: #a09e98;
++  --green1: #d4a373;
++  --green2: #c99560;
++  --green3: #e0b98f;
++  --button-text-color: #faf9f6;
++}
++
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) {
++  background-color: var(--black);
++  border: 1px solid rgba(250, 249, 246, 0.14);
++  border-radius: 0;
++  box-shadow: none;
++}
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body { padding: 1.25rem; }
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body p {
++  margin: 0 0 1rem;
++  font-size: 0.9375rem;
++  line-height: 1.6;
++  color: var(--on-dark-2);
++}
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body p strong {
++  color: var(--on-dark);
++  font-weight: 500;
+ }
+-.kontakt-form-error.is-visible {
+-  display: block;
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body .cn-ok {
++  margin-top: 0;
++  justify-content: space-between;
++  align-items: center;
++  gap: 0.75rem;
++}
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body .cn-ok a,
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body .cn-ok div { margin-top: 0; }
++#klaro .klaro .cookie-notice .cm-link {
++  margin-right: 0;
++  color: var(--on-dark-2);
++  text-decoration: underline;
++  text-underline-offset: 3px;
++}
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body .cn-buttons {
++  display: flex;
++  gap: 0.5rem;
++  margin-top: 0;
++}
++/* Ablehnen und Zustimmen sehen gleich aus */
++#klaro .klaro .cookie-notice:not(.cookie-modal-notice) .cn-body .cn-buttons button.cm-btn,
++#klaro .klaro .cookie-notice .cm-btn.cm-btn-success,
++#klaro .klaro .cookie-notice .cm-btn.cm-btn-danger {
++  margin: 0;
++  padding: 0.5rem 1rem;
++  background-color: transparent;
++  color: var(--on-dark);
++  border: 1px solid rgba(250, 249, 246, 0.32);
++  border-radius: 0;
++  font-size: 0.9375rem;
++  font-weight: 500;
++  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
++}
++#klaro .klaro .cookie-notice .cm-btn:hover {
++  background-color: rgba(250, 249, 246, 0.08);
++  border-color: rgba(250, 249, 246, 0.5);
+ }
+-- 
+2.43.0
+

@@ -1,0 +1,379 @@
+diff --git a/systembrett-neo/app.js b/systembrett-neo/app.js
+index 5a98967..38d5c32 100644
+--- a/systembrett-neo/app.js
++++ b/systembrett-neo/app.js
+@@ -1370,26 +1370,44 @@
+     // FIGUREN-GESTALTUNG
+     if (fig.shape === 'kegel' || fig.shape === 'pegdoll') {
+       // 1. KEGELFIGUR (SPIELFIGUR MIT KOPF UND AUFGEMALTEN AUGEN ••)
+-      // Körper-Basis
++      // Körper-Basis: gedrechselte Holzscheibe mit Rillen, Licht von links oben
++      const mat = materialFor(fig);
++      const uid = ++solidUid;
++      const rotRad = (rotation * Math.PI) / 180;
++      const defs2 = svgEl('defs', {});
++      rotGroup.appendChild(defs2);
++      ['fb' + uid, 'fh' + uid].forEach(id => {
++        addRadialGradient(defs2, id, mat);
++        defs2.lastChild.setAttribute('gradientTransform', `rotate(${-rotation} 0.5 0.5)`);
++      });
++
+       const bodyBase = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+       bodyBase.setAttribute('cx', 0);
+       bodyBase.setAttribute('cy', 0);
+       bodyBase.setAttribute('r', sizePx);
+-      bodyBase.setAttribute('fill', fillColor);
+-      bodyBase.setAttribute('stroke', strokeColor);
+-      bodyBase.setAttribute('stroke-width', '2.5');
++      bodyBase.setAttribute('fill', `url(#fb${uid})`);
++      bodyBase.setAttribute('stroke', mat.edge);
++      bodyBase.setAttribute('stroke-width', '1.5');
+       bodyBase.setAttribute('class', 'fig-body');
+       rotGroup.appendChild(bodyBase);
+ 
+-      // Abgedrehter Kopf (Kugel)
++      // Drechselrille und Fase am Fuß
++      rotGroup.appendChild(svgEl('circle', { cx: 0, cy: 0, r: sizePx * 0.84, fill: 'none', stroke: mat.dark, 'stroke-width': 1, opacity: 0.45, 'pointer-events': 'none' }));
++      rotGroup.appendChild(svgEl('circle', { cx: 0, cy: 0, r: sizePx * 0.7, fill: 'none', stroke: '#ffffff', 'stroke-width': 0.8, opacity: 0.18, 'pointer-events': 'none' }));
++
++      // Kontaktschatten des Kopfes auf dem Fuß
+       const headR = sizePx * 0.58;
++      const headCy = -sizePx * 0.12;
++      rotGroup.appendChild(svgEl('circle', { cx: sizePx * 0.06, cy: headCy + sizePx * 0.1, r: headR * 1.04, fill: '#1c1006', opacity: 0.22, 'pointer-events': 'none' }));
++
++      // Abgedrehter Kopf (Kugel)
+       const head = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+       head.setAttribute('cx', 0);
+-      head.setAttribute('cy', -sizePx * 0.12);
++      head.setAttribute('cy', headCy);
+       head.setAttribute('r', headR);
+-      head.setAttribute('fill', fillColor);
+-      head.setAttribute('stroke', strokeColor);
+-      head.setAttribute('stroke-width', '1.8');
++      head.setAttribute('fill', `url(#fh${uid})`);
++      head.setAttribute('stroke', mat.edge);
++      head.setAttribute('stroke-width', '1');
+       rotGroup.appendChild(head);
+ 
+       // DIE CHARAKTERISTISCHEN AUFGEMALTEN AUGEN (••) IN BLICKRICHTUNG
+@@ -1413,6 +1431,16 @@
+       eyeRight.setAttribute('fill', eyeColor);
+       rotGroup.appendChild(eyeRight);
+ 
++      // Lichtreflex auf dem lackierten Kopf (bleibt oben links, unabhängig von der Blickrichtung)
++      const hx = -headCy * Math.sin(rotRad), hy = headCy * Math.cos(rotRad);
++      const shine = svgEl('g', { transform: `rotate(${-rotation})`, 'pointer-events': 'none' });
++      shine.appendChild(svgEl('ellipse', {
++        cx: hx - headR * 0.34, cy: hy - headR * 0.4, rx: headR * 0.3, ry: headR * 0.17,
++        transform: `rotate(-35 ${hx - headR * 0.34} ${hy - headR * 0.4})`,
++        fill: '#ffffff', opacity: Math.min(0.55, 0.2 + mat.gloss)
++      }));
++      rotGroup.appendChild(shine);
++
+     } else if (fig.shape === 'zylinder') {
+       // 2. ZYLINDERFIGUR MIT AUGEN (••)
+       const cyl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+diff --git a/systembrett-neo/index.html b/systembrett-neo/index.html
+index 1126d0c..52dfcec 100644
+--- a/systembrett-neo/index.html
++++ b/systembrett-neo/index.html
+@@ -4,6 +4,9 @@
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+   <title>Virtuelles Systembrett | Systemische Aufstellungen & Coaching</title>
++  <link rel="preconnect" href="https://fonts.googleapis.com">
++  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
++  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Newsreader:opsz,wght@6..72,400;500&display=swap">
+   <link rel="stylesheet" href="style.css">
+   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23b48a56'/><circle cx='35' cy='50' r='18' fill='%232c3e50'/><polygon points='35,28 41,35 29,35' fill='%23f1c40f'/><rect x='60' y='32' width='25' height='36' rx='4' fill='%23c0392b'/></svg>">
+ </head>
+@@ -78,7 +81,7 @@
+           <button id="btnZoomIn" class="btn btn-icon btn-sm" title="Vergrößern">+</button>
+           <span id="zoomLevel">100%</span>
+           <button id="btnZoomOut" class="btn btn-icon btn-sm" title="Verkleinern">−</button>
+-          <button id="btnCenterBoard" class="btn btn-icon btn-sm" title="Zentrieren">⛶</button>
++          <button id="btnCenterBoard" class="btn btn-icon btn-sm" title="Zentrieren" aria-label="Zentrieren"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+         </div>
+ 
+         <div class="btn-group">
+@@ -88,10 +91,10 @@
+           </button>
+           
+           <button id="btnEnterFocus" class="btn btn-secondary" title="Fokus-Modus: Vollbildansicht nur mit Brett und Notizen">
+-            <span>🎯</span> Fokus-Modus
++            <span><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Fokus-Modus
+           </button>
+           <button id="btnExitFocus" class="btn btn-primary focus-exit-btn" title="Fokus-Modus beenden (oder ESC)">
+-            <span>✕</span> Fokus beenden
++            <span><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span> Fokus beenden
+           </button>
+ 
+           <button id="btnExportMenu" class="btn btn-secondary dropdown-trigger" title="Exportieren & Teilen">
+@@ -407,8 +410,8 @@
+             <div class="pane-header" id="boardStateGroup">
+               <h4>Geteiltes Brett:</h4>
+               <div class="btn-group btn-block">
+-                <button class="btn btn-sm btn-toggle active" id="btnSetUnified">🔗 1 Brett (Default)</button>
+-                <button class="btn btn-sm btn-toggle" id="btnSetSplit">✂️ Brett trennen</button>
++                <button class="btn btn-sm btn-toggle active" id="btnSetUnified">Ein Brett</button>
++                <button class="btn btn-sm btn-toggle" id="btnSetSplit">Brett teilen</button>
+               </div>
+             </div>
+ 
+@@ -453,14 +456,14 @@
+         <!-- INSPEKTOR: überlagert das linke Menü, solange eine Figur ausgewählt ist -->
+         <div class="inspector-overlay" id="inspectorOverlay">
+           <div class="inspector-overlay-head">
+-            <button id="btnCloseInspector" class="btn btn-secondary btn-sm" title="Inspektor schließen (Esc)"><span class="lbl-normal">‹ Werkzeuge</span><span class="lbl-focus">✕ Schließen</span><span class="lbl-phone">✕</span></button>
+-            <span class="sidebar-title">Inspektor</span><span class="insp-peek-name" id="inspPeekName"></span><span class="insp-peek-actions"><button id="btnPeekDuplicate" class="btn btn-secondary btn-sm" title="Duplizieren">⧉</button><button id="btnPeekDelete" class="btn btn-danger btn-sm" title="Löschen">🗑</button></span><button id="btnPeekToggle" class="btn btn-primary btn-sm insp-toggle" aria-expanded="false">Mehr ▲</button>
++            <button id="btnCloseInspector" class="btn btn-secondary btn-sm" title="Inspektor schließen (Esc)"><span class="lbl-normal">‹ Werkzeuge</span><span class="lbl-focus">Schließen</span><span class="lbl-phone"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></button>
++            <span class="sidebar-title">Inspektor</span><span class="insp-peek-name" id="inspPeekName"></span><span class="insp-peek-actions"><button id="btnPeekDuplicate" class="btn btn-secondary btn-sm" title="Duplizieren">⧉</button><button id="btnPeekDelete" class="btn btn-danger btn-sm" title="Löschen" aria-label="Löschen"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></span><button id="btnPeekToggle" class="btn btn-primary btn-sm insp-toggle" aria-expanded="false">Mehr ▲</button>
+           </div>
+           <div class="inspector-overlay-body">
+           <div id="tab-inspector" class="inspector-pane">
+             
+             <div id="inspectorEmptyState" class="empty-inspector-state">
+-              <div class="empty-icon">👉</div>
++              <div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg></div>
+               <h4>Keine Figur ausgewählt</h4>
+               <p>Klicke eine Figur auf dem Brett an, um ihre Blickrichtung, Rolle, Befinden und Beziehungen einzustellen.</p>
+             </div>
+@@ -748,7 +751,7 @@
+         <!-- EGO-VIEW (Perspektivenwechsel: Sicht aus den Augen der Figur) -->
+         <div id="egoView" class="ego-view" style="display:none;">
+           <div class="ego-head">
+-            <span class="ego-title">👁 Sicht von <strong id="egoName">–</strong></span>
++            <span class="ego-title">Sicht von <strong id="egoName">–</strong></span>
+             <span class="ego-summary" id="egoSummary"></span>
+           </div>
+           <svg id="egoSvg" viewBox="0 0 640 150" preserveAspectRatio="xMidYMid meet"></svg>
+@@ -806,7 +809,7 @@
+             <div class="coach-card mt-3">
+               <div class="coach-card-title">
+                 <span>Zirkuläre & Lösungsorientierte Fragen</span>
+-                <button id="btnNextQuestion" class="btn btn-xs btn-outline" title="Neue Frage generieren">Würfeln 🎲</button>
++                <button id="btnNextQuestion" class="btn btn-xs btn-outline" title="Neue Frage generieren">Neue Frage</button>
+               </div>
+               
+               <div class="question-box" id="activeQuestionCard">
+@@ -905,23 +908,23 @@
+         <div class="modal-body">
+           <div class="export-options-grid">
+             <div class="export-option-card" id="btnExportPng">
+-              <div class="export-icon">🖼️</div>
++              <div class="export-icon"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg></div>
+               <h4>Bild exportieren (PNG)</h4>
+               <p>Hochauflösende Aufnahme des aktuellen Bretts mit Figuren und Blickachsen.</p>
+             </div>
+             <div class="export-option-card" id="btnExportJson">
+-              <div class="export-icon">💾</div>
++              <div class="export-icon"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></div>
+               <h4>Sitzung speichern (.json)</h4>
+               <p>Vollständige Aufstellung mit allen Phasen, Figuren und Notizen als Datei.</p>
+             </div>
+             <div class="export-option-card" id="btnLoadJsonTrigger">
+-              <div class="export-icon">📂</div>
++              <div class="export-icon"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></div>
+               <h4>Sitzung laden (.json)</h4>
+               <p>Eine zuvor gespeicherte Systembrett-Datei wieder öffnen.</p>
+               <input type="file" id="jsonFileInput" accept=".json,.systembrett" style="display:none;">
+             </div>
+             <div class="export-option-card" id="btnPrintReport">
+-              <div class="export-icon">📄</div>
++              <div class="export-icon"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
+               <h4>Protokoll drucken / PDF</h4>
+               <p>Druckfertiger Beratungsbericht mit Bild und Figurenübersicht für die Akte.</p>
+             </div>
+diff --git a/systembrett-neo/style.css b/systembrett-neo/style.css
+index 838708e..ed7d057 100644
+--- a/systembrett-neo/style.css
++++ b/systembrett-neo/style.css
+@@ -2533,3 +2533,188 @@ body.palette-dragging .drawer-scrim {
+ 
+ .nav3d-toggle { width: auto; padding: 0 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+ .nav3d-toggle.active { background: var(--primary); color: #2b1d0c; }
++
++/* ===== unslop pass: quiet chrome, one accent, line icons ===== */
++:root {
++  /* direction: calm, tactile, discreet. World: a facilitation room, wood, felt, paper, daylight */
++  --paper: #f7f4ee;
++  --card: #fdfbf7;
++  --raised: #efe9df;
++  --felt: #ebe5d9;
++  --ink: #1f1b16;
++  --ink-2: #5e554a;
++  --ink-3: #7b7266;
++  --line: rgba(31, 27, 22, 0.12);
++  --accent: #b4532f;
++  --accent-hover: #9c4526;
++  --ease: cubic-bezier(0.22, 1, 0.36, 1);
++
++  --bg-app: var(--paper);
++  --bg-sidebar: var(--paper);
++  --bg-card: var(--card);
++  --bg-card-hover: var(--raised);
++  --bg-stage: var(--felt);
++  --text-main: var(--ink);
++  --text-muted: var(--ink-3);
++  --text-subtle: var(--ink-2);
++  --border-main: var(--line);
++  --border-subtle: var(--line);
++  --primary: var(--accent);
++  --primary-hover: var(--accent-hover);
++  --primary-dark: var(--accent-hover);
++  --accent-blue: var(--accent);
++  --shadow-sm: 0 1px 2px rgba(31, 27, 22, 0.05);
++  --shadow-md: none;
++  --shadow-lg: 0 8px 24px rgba(31, 27, 22, 0.08);
++  --font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
++  --radius-sm: 6px;
++  --radius-md: 8px;
++  --radius-lg: 12px;
++}
++
++body { font-size: 14px; line-height: 20px; letter-spacing: 0; }
++.ico { flex: none; vertical-align: -3px; }
++
++/* --- spacing and chrome --- */
++.app-header { height: 56px; padding: 0 16px; gap: 16px; }
++.header-left { gap: 16px; }
++.header-right { gap: 8px; }
++.sidebar-left, .sidebar-right { box-shadow: none; }
++.sidebar-tab-content { padding: 16px; }
++.app-timeline { height: 56px; padding: 0 16px; gap: 16px; }
++
++/* --- type: weights 400/500, sentence case, no tracking --- */
++.brand-title { font-weight: 500; letter-spacing: 0; color: var(--ink); font-size: 16px; }
++.brand-subtitle, .session-meta { font-size: 12px; line-height: 16px; color: var(--ink-3); font-weight: 400; }
++.session-title-input {
++  font-family: "Newsreader", Georgia, serif; font-size: 20px; line-height: 24px; font-weight: 400;
++  color: var(--ink); padding: 4px 8px; border-radius: 6px; width: 20rem;
++  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
++}
++.session-title-input:hover, .session-title-input:focus { background: var(--card); border-color: var(--line); color: var(--ink); }
++.session-title-wrapper { border-left-color: var(--line); }
++.sidebar-title, .rail-label {
++  font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em;
++  text-transform: none; color: var(--ink-3);
++}
++.section-label { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; text-transform: none; color: var(--ink-2); margin: 16px 0 8px; }
++.pane-header { margin-bottom: 12px; }
++.pane-header h3, .pane-header h4, .template-name { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); }
++.pane-hint, .template-desc, .field-hint, .slider-header, .builder-row label { font-size: 12px; line-height: 16px; color: var(--ink-3); }
++.pane-hint { margin-top: 4px; }
++.template-desc { margin-top: 4px; }
++.empty-hint { font-style: normal; }
++.fig-type-badge { text-transform: none; font-size: 12px; font-weight: 400; color: var(--ink-3); }
++.timeline-label { font-size: 12px; font-weight: 500; color: var(--ink-3); }
++.btn, .btn-sm { font-weight: 500; }
++.badge-systemic, .badge-angle, .badge-scale { font-weight: 500; }
++.pov-badge { text-transform: none; font-weight: 500; }
++
++/* --- controls: one radius, 32px height, color-only transitions --- */
++.btn {
++  min-height: 32px; padding: 6px 12px; font-size: 13px; line-height: 20px; border-radius: 8px;
++  gap: 8px; justify-content: center; color: var(--ink);
++  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 150ms var(--ease);
++}
++.btn-sm { min-height: 32px; padding: 6px 12px; font-size: 13px; }
++.btn-xs { min-height: 24px; padding: 2px 8px; font-size: 12px; }
++.btn:hover { background: var(--raised); border-color: var(--line); }
++.btn:active { transform: scale(0.98); }
++.btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: none; }
++.btn-primary:hover { background: var(--accent-hover); color: #fff; }
++.btn-secondary { background: var(--card); border-color: var(--line); }
++.btn-secondary:hover { background: var(--raised); }
++.btn-icon { background: var(--card); border: 1px solid var(--line); color: var(--ink-2); padding: 6px; min-width: 32px; justify-content: center; }
++.btn-icon:hover { color: var(--ink); background: var(--raised); border-color: var(--line); }
++.btn-danger { background: var(--card); color: #b3261e; border: 1px solid var(--line); }
++.btn-danger:hover { background: rgba(179, 38, 30, 0.08); }
++.btn-outline-danger { border-color: var(--line); color: #b3261e; }
++.btn-outline-danger:hover { background: rgba(179, 38, 30, 0.08); border-color: var(--line); }
++#btnExitFocus { background: var(--accent); color: #fff; border-color: transparent; }
++
++.btn-group { background: var(--raised); padding: 2px; gap: 2px; border-radius: 10px; }
++.btn-group .btn { border-radius: 8px; min-height: 28px; padding: 4px 12px; color: var(--ink-2); border: 1px solid transparent; }
++.btn-group .btn:hover { background: transparent; color: var(--ink); border-color: transparent; }
++.btn-group .btn.active, .btn-group .btn-toggle.active {
++  background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow-sm);
++}
++.header-right > .btn-group { background: transparent; padding: 0; gap: 8px; }
++.header-right > .btn-group .btn { color: var(--ink); }
++.header-right > .btn-group .btn-icon { color: var(--ink-2); }
++.zoom-controls { gap: 4px; }
++.zoom-controls span { font-size: 12px; font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
++
++/* --- sidebars --- */
++.sidebar-head { background: var(--paper); border-bottom-color: var(--line); padding: 8px 12px 8px 16px; }
++.sidebar-collapse-btn, .sidebar-rail-btn { color: var(--ink-2); }
++.acc-header { font-size: 14px; font-weight: 500; padding: 12px 16px; background: var(--paper); border-bottom: 1px solid var(--line); color: var(--ink); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
++.acc-header:hover { background: var(--raised); }
++.acc-header.open { color: var(--ink); }
++.acc-chevron { font-size: 0; width: 8px; height: 8px; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: rotate(45deg) translate(-2px, -2px); transition: transform 200ms var(--ease); }
++.acc-header.open .acc-chevron { transform: rotate(-135deg) translate(-2px, -2px); }
++
++.template-card, .quick-figure-btn, .symbol-card, .export-option-card, .inspector-card, .coach-card, .card-subtle {
++  background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: none;
++}
++.template-card, .quick-figure-btn, .symbol-card, .export-option-card {
++  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 150ms var(--ease);
++}
++.template-card { padding: 12px; }
++.template-card:hover, .quick-figure-btn:hover, .symbol-card:hover, .export-option-card:hover {
++  background: var(--raised); border-color: var(--line); transform: none; box-shadow: none;
++}
++.quick-figure-btn:active, .symbol-card:active, .template-card:active { transform: scale(0.98); }
++.quick-figure-btn { padding: 12px 8px; gap: 8px; font-size: 12px; font-weight: 400; }
++.highlight-template { border-color: var(--line) !important; background: var(--card) !important; }
++.template-list { gap: 8px; }
++.figure-quick-grid, .symbol-grid { gap: 8px; }
++.color-dot, .wood-choice { box-shadow: none; border: 1px solid var(--line); transition: border-color 150ms var(--ease); }
++.color-dot:hover, .wood-choice:hover { transform: none; }
++.color-dot.active, .wood-choice.active { transform: none; border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
++.relation-mode-btn.active { background: var(--raised); border-color: var(--ink-3); }
++.relation-active-banner { background: var(--raised); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; }
++.input-text, .input-text-sm, .textarea-sm, .select-sm { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; color: var(--ink); padding: 8px 12px; }
++.input-text:focus, .input-text-sm:focus, .textarea-sm:focus, .select-sm:focus { border-color: var(--accent); box-shadow: none; }
++.slider-input { accent-color: var(--accent); }
++kbd { background: var(--card); border: 1px solid var(--line); border-radius: 4px; font-family: inherit; font-size: 12px; color: var(--ink-2); padding: 0 4px; }
++.empty-inspector-state .empty-icon { color: var(--ink-3); font-size: 0; margin-bottom: 8px; }
++.empty-inspector-state h4 { font-weight: 500; font-size: 14px; }
++.tag-filter { border-radius: 6px; font-weight: 400; }
++.tag-filter.active { background: var(--ink); border-color: var(--ink); color: var(--card); }
++.question-box { border: 1px solid var(--line); background: var(--card); border-radius: 8px; }
++.export-icon { font-size: 0; color: var(--ink-2); margin-bottom: 8px; }
++.export-option-card h4 { font-weight: 500; font-size: 14px; }
++.modal-backdrop { background: rgba(31, 27, 22, 0.4); backdrop-filter: none; }
++.modal-card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
++.modal-header h3 { font-family: "Newsreader", Georgia, serif; font-weight: 400; font-size: 20px; }
++
++/* --- stage: felt table, no grid lines, no radial wash --- */
++.board-stage-wrapper { background-image: none; background-color: var(--felt); }
++.pov-banner { background: var(--card); color: var(--ink); border: 1px solid var(--line); backdrop-filter: none; box-shadow: var(--shadow-lg); border-radius: 10px; }
++.pov-badge { background: var(--raised); color: var(--ink); border-radius: 6px; }
++.stage-footer-bar { bottom: 16px; left: 16px; color: var(--ink-3); font-size: 12px; }
++
++/* selection and state: stroke only, no glows */
++.system-figure.selected .fig-body { stroke: var(--accent) !important; stroke-width: 3px !important; filter: none; }
++.figure-in-pov { filter: none !important; }
++.figure-in-sight { filter: none !important; animation: none; }
++.figure-in-sight .fig-body { stroke: var(--accent); stroke-width: 2px; }
++.system-figure { transition: none; }
++.figure-label-text { fill: var(--ink); text-shadow: none; stroke: rgba(253, 251, 247, 0.85); stroke-width: 3px; paint-order: stroke; font-weight: 500; }
++.rotation-handle-ring { stroke: var(--accent); }
++.rotation-handle-knob { fill: var(--accent); stroke: var(--card); }
++.pulse-indicator { animation: none; box-shadow: none; }
++
++/* --- timeline: one accent moment, the current phase --- */
++.phase-pill {
++  background: var(--card); border: 1px solid var(--line); color: var(--ink-2); border-radius: 8px;
++  padding: 6px 12px; font-size: 13px; font-weight: 400;
++  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
++}
++.phase-pill:hover { background: var(--raised); color: var(--ink); border-color: var(--line); }
++.phase-pill.active { background: var(--accent); color: #fff; border-color: transparent; box-shadow: none; font-weight: 500; }
++.app-timeline .btn { color: var(--ink); }
++
++@media (prefers-reduced-motion: reduce) {
++  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
++}
