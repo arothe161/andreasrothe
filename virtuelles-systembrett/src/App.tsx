@@ -9,12 +9,46 @@ const hasFacing = (figure: Figure | undefined) => !!figure && ['Große Figur', '
 const isSmallFigure = (figure: Figure | undefined) => !!figure && ['Kleine Figur', 'Zylinderfigur klein'].includes(figure.kind);
 const normalizeAngle = (angle: number) => ((angle + 180) % 360 + 360) % 360 - 180;
 const colors = ['#dfbb91', '#c82d25', '#31835b', '#347fca', '#272725', '#f0eeea'];
-const initial: Figure[] = [
-  { id: 1, name: 'Ich', kind: 'Große Figur', color: colors[0], x: 48, y: 64, angle: 0 },
-  { id: 2, name: 'Person A', kind: 'Zylinderfigur', color: colors[0], x: 30, y: 34, angle: 25 },
-  { id: 3, name: 'Person B', kind: 'Kleine Figur', color: colors[2], x: 70, y: 39, angle: -35 },
-];
 const kinds = ['Große Figur', 'Kleine Figur', 'Zylinderfigur', 'Zylinderfigur klein', 'Baustein', 'Kegel'];
+type Connection = { id: number; from: number; to: number };
+type SavedData = { figures?: unknown; connections?: unknown; title?: unknown; notes?: unknown; split?: unknown };
+
+function sanitizeFigures(list: unknown): Figure[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((figure: Figure) => {
+    const x = Number(figure?.x), y = Number(figure?.y), id = Number(figure?.id);
+    if (![x, y, id].every(Number.isFinite) || ![...kinds, 'Stab'].includes(figure?.kind)) return [];
+    return [{
+      ...figure, id,
+      x: Math.min(91, Math.max(9, x)), y: Math.min(84, Math.max(13, y)),
+      name: typeof figure.name === 'string' && figure.name ? figure.name : 'Person',
+      color: colors.includes(figure.color) ? figure.color : colors[0],
+      angle: Number.isFinite(Number(figure.angle)) ? normalizeAngle(Number(figure.angle)) : 0,
+    }];
+  }).map((figure: Figure) => figure.kind === 'Stab' ? { ...figure, kind: 'Zylinderfigur klein' } : figure);
+}
+
+function sanitizeConnections(list: unknown, figureIds: Set<number>): Connection[] {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  return list.flatMap((c: Connection) => {
+    const id = Number(c?.id), from = Number(c?.from), to = Number(c?.to);
+    if (![id, from, to].every(Number.isFinite) || from === to || !figureIds.has(from) || !figureIds.has(to)) return [];
+    const key = `${Math.min(from, to)}-${Math.max(from, to)}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ id, from, to }];
+  });
+}
+
+function threadPath(a: Figure, b: Figure) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const sag = Math.min(9, len * .14);
+  const cx = (a.x + b.x) / 2 - (dy / len) * sag;
+  const cy = (a.y + b.y) / 2 + (dx / len) * sag;
+  return { d: `M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}`, cx, cy };
+}
 const button = 'min-h-11 cursor-pointer rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67785d]';
 
 function Icon({ name, className = '' }: { name: string; className?: string }) {
@@ -32,6 +66,9 @@ function Icon({ name, className = '' }: { name: string; className?: string }) {
     check: <path d="m5 12 4 4L19 6" />,
     leaf: <><path d="M20 3C9 2 3 6 4 13s13 11 16-10Z M4 21 15 9" /></>,
     move: <><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3" /></>,
+    thread: <><circle cx="5" cy="19" r="2" /><circle cx="19" cy="5" r="2" /><path d="M6.6 17.4C10 14 14 10 17.4 6.6" /></>,
+    split: <path d="M12 3c-2.2 4.5 2.2 6.5 0 9s2.2 4.5 0 9" />,
+    maximize: <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3" />,
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={`h-5 w-5 shrink-0 ${className}`} aria-hidden="true">{paths[name] || paths.plus}</svg>;
 }
@@ -65,16 +102,45 @@ function WoodenFigure({ color, kind, uid, angle = 0 }: { color: string; kind: st
   </svg>;
 }
 
-function BoardTexture() {
+function BoardTexture({ split }: { split: boolean }) {
   return <svg viewBox="0 0 740 740" className="pointer-events-none absolute inset-0 h-full w-full rounded-[inherit]" preserveAspectRatio="none" aria-hidden="true">
     <defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".008 .45" numOctaves="3" seed="8" /><feColorMatrix type="saturate" values="0" /><feComponentTransfer><feFuncA type="linear" slope=".11" /></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply" /></filter><linearGradient id="board" x2="100%" y2="45%"><stop stopColor="#dfc29e" /><stop offset=".3" stopColor="#eddbbd" /><stop offset=".65" stopColor="#e9d2b2" /><stop offset="1" stopColor="#dfc19d" /></linearGradient></defs>
     <rect width="100%" height="100%" fill="url(#board)" filter="url(#grain)" />
     {Array.from({ length: 24 }, (_, i) => <path key={i} d={`M-10 ${i * 31} Q180 ${i * 31 - 24} 350 ${i * 31 + 5} T850 ${i * 31 - 10}`} stroke="#8b5b2d" strokeOpacity=".055" fill="none" />)}
     <rect x="23" y="23" width="694" height="694" rx="1" fill="none" stroke="#ac875d" strokeOpacity=".38" strokeWidth="5" />
     <rect x="27" y="27" width="686" height="686" rx="1" fill="none" stroke="#fff" strokeOpacity=".3" />
-    <path d="M370 0C450 95 286 155 370 246S454 397 370 480S289 630 370 740" fill="none" stroke="#92704c" strokeOpacity=".35" strokeWidth="5" />
-    <path d="M372 0C452 95 288 155 372 246S456 397 372 480S291 630 372 740" fill="none" stroke="#fff8ed" strokeWidth="2.5" />
+    {split ? <>
+      <path d="M371 0C451 95 287 155 371 246S455 397 371 480S290 630 371 740" fill="none" stroke="#d9c2a0" strokeWidth="30" />
+      <path d="M371 0C451 95 287 155 371 246S455 397 371 480S290 630 371 740" fill="none" stroke="#f2e2c2" strokeWidth="22" />
+      <path d="M371 0C451 95 287 155 371 246S455 397 371 480S290 630 371 740" fill="none" stroke="#9a7952" strokeOpacity=".4" strokeWidth="1.5" transform="translate(-15 0)" />
+      <path d="M371 0C451 95 287 155 371 246S455 397 371 480S290 630 371 740" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="1.5" transform="translate(16 0)" />
+    </> : <>
+      <path d="M370 0C450 95 286 155 370 246S454 397 370 480S289 630 370 740" fill="none" stroke="#92704c" strokeOpacity=".35" strokeWidth="5" />
+      <path d="M372 0C452 95 288 155 372 246S456 397 372 480S291 630 372 740" fill="none" stroke="#fff8ed" strokeWidth="2.5" />
+    </>}
   </svg>;
+}
+
+function paintBoardTexture(ctx: CanvasRenderingContext2D, split: boolean) {
+  const base = ctx.createLinearGradient(0, 0, 1024, 1024);
+  base.addColorStop(0, '#ddbf99'); base.addColorStop(.45, '#ead0ac'); base.addColorStop(1, '#dfc29e');
+  ctx.fillStyle = base; ctx.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 2800; i++) {
+    const y = (i * 13.71) % 1050 - 13;
+    const wave = Math.sin(i * .63) * 12;
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,239,211,.14)' : `rgba(123,79,36,${.018 + (i % 5) * .008})`;
+    ctx.lineWidth = i % 9 === 0 ? 1.5 : .45;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(300, y + wave, 650, y - wave, 1024, y + 3); ctx.stroke();
+  }
+  ctx.strokeStyle = '#bd9c76'; ctx.lineWidth = 5; ctx.strokeRect(30, 30, 964, 964);
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(512, 0);
+  ctx.bezierCurveTo(620, 140, 400, 210, 512, 340); ctx.bezierCurveTo(625, 470, 620, 550, 512, 660);
+  ctx.bezierCurveTo(400, 770, 405, 890, 512, 1024); ctx.stroke();
+  if (split) {
+    ctx.strokeStyle = '#d9c2a0'; ctx.lineWidth = 40; ctx.stroke();
+    ctx.strokeStyle = '#f2e2c2'; ctx.lineWidth = 30; ctx.stroke();
+    ctx.globalAlpha = .4; ctx.strokeStyle = '#9a7952'; ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1;
+  }
 }
 
 type ViewMode = '2d' | '3d' | 'first';
@@ -105,13 +171,14 @@ function TopFigure({ figure }: { figure: Figure }) {
   </svg>;
 }
 
-function SpatialBoard({ figures, selected, mode, labels, onSelect }: {
-  figures: Figure[]; selected: number | null; mode: '3d' | 'first'; labels: boolean; onSelect: (id: number | null) => void;
+function SpatialBoard({ figures, connections, selected, mode, labels, split, onSelect }: {
+  figures: Figure[]; connections: Connection[]; selected: number | null; mode: '3d' | 'first'; labels: boolean; split: boolean; onSelect: (id: number | null) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const live = useRef({ figures, selected, labels, onSelect });
   live.current = { figures, selected, labels, onSelect };
   const sceneObjects = useRef<THREE.Group | null>(null);
+  const boardTexture = useRef<{ ctx: CanvasRenderingContext2D; texture: THREE.CanvasTexture } | null>(null);
   const orbit = useRef({ position: new THREE.Vector3(7, 9, 12), target: new THREE.Vector3() });
   const look = useRef({ yaw: 0, pitch: 0 });
   const reset = useRef<() => void>(() => {});
@@ -161,22 +228,10 @@ function SpatialBoard({ figures, selected, mode, labels, onSelect }: {
     const textureCanvas = document.createElement('canvas');
     textureCanvas.width = textureCanvas.height = 1024;
     const ctx = textureCanvas.getContext('2d')!;
-    const base = ctx.createLinearGradient(0, 0, 1024, 1024);
-    base.addColorStop(0, '#ddbf99'); base.addColorStop(.45, '#ead0ac'); base.addColorStop(1, '#dfc29e');
-    ctx.fillStyle = base; ctx.fillRect(0, 0, 1024, 1024);
-    for (let i = 0; i < 2800; i++) {
-      const y = (i * 13.71) % 1050 - 13;
-      const wave = Math.sin(i * .63) * 12;
-      ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,239,211,.14)' : `rgba(123,79,36,${.018 + (i % 5) * .008})`;
-      ctx.lineWidth = i % 9 === 0 ? 1.5 : .45;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(300, y + wave, 650, y - wave, 1024, y + 3); ctx.stroke();
-    }
-    ctx.strokeStyle = '#bd9c76'; ctx.lineWidth = 5; ctx.strokeRect(30, 30, 964, 964);
-    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(512, 0);
-    ctx.bezierCurveTo(620, 140, 400, 210, 512, 340); ctx.bezierCurveTo(625, 470, 620, 550, 512, 660);
-    ctx.bezierCurveTo(400, 770, 405, 890, 512, 1024); ctx.stroke();
+    paintBoardTexture(ctx, split);
     const texture = new THREE.CanvasTexture(textureCanvas); texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    boardTexture.current = { ctx, texture };
     const wood = new THREE.MeshPhysicalMaterial({ map: texture, bumpMap: texture, bumpScale: .008, roughness: .5, clearcoat: .16, clearcoatRoughness: .48 });
     const boardMesh = new THREE.Mesh(new RoundedBoxGeometry(10, .18, 10, 3, .025), wood);
     boardMesh.position.y = -.09; boardMesh.receiveShadow = true; boardMesh.castShadow = true; scene.add(boardMesh);
@@ -261,9 +316,15 @@ function SpatialBoard({ figures, selected, mode, labels, onSelect }: {
     return () => {
       observer.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); el.removeEventListener('keydown', key);
       scene.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) { if (o instanceof THREE.Mesh) o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach(m => { (m as THREE.MeshStandardMaterial).map?.dispose(); m.dispose(); }); } });
-      environment.dispose(); renderer.dispose(); canvas.remove(); sceneObjects.current = null;
+      environment.dispose(); renderer.dispose(); canvas.remove(); sceneObjects.current = null; boardTexture.current = null;
     };
   }, [mode]);
+  useEffect(() => {
+    const t = boardTexture.current;
+    if (!t) return;
+    paintBoardTexture(t.ctx, split);
+    t.texture.needsUpdate = true;
+  }, [split]);
   useEffect(() => {
     const group = sceneObjects.current; if (!group) return;
     group.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) { if (o instanceof THREE.Mesh) o.geometry.dispose(); const material = o.material as THREE.MeshStandardMaterial; material.map?.dispose(); material.dispose(); } });
@@ -328,7 +389,19 @@ function SpatialBoard({ figures, selected, mode, labels, onSelect }: {
         sprite.position.set(person.position.x, isSmallFigure(f) ? 1.12 : 1.7, person.position.z); sprite.scale.set(1.35, .25, 1); group.add(sprite);
       }
     });
-  }, [figures, selected, labels, mode]);
+    connections.forEach(c => {
+      if (mode === 'first' && (c.from === selected || c.to === selected)) return;
+      const a = figures.find(f => f.id === c.from), b = figures.find(f => f.id === c.to);
+      if (!a || !b) return;
+      const p1 = new THREE.Vector3((a.x - 50) / 10, .012, (a.y - 50) / 10);
+      const p2 = new THREE.Vector3((b.x - 50) / 10, .012, (b.y - 50) / 10);
+      const dir = p2.clone().sub(p1);
+      if (dir.lengthSq() < 1e-6) return;
+      const mid = p1.clone().add(p2).multiplyScalar(.5).add(new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(Math.min(.6, dir.length() * .12)));
+      mid.y = .014;
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p1, mid, p2), 24, .012, 8), new THREE.MeshStandardMaterial({ color: '#8a755c', roughness: .85 })));
+    });
+  }, [figures, selected, labels, mode, connections]);
   return <div className="relative aspect-square overflow-hidden rounded-xl border border-[#dce0d2] bg-[#eeeee6]">
     <div ref={host} tabIndex={0} aria-label={mode === 'first' ? 'Ich-Perspektive. Ziehen oder Pfeiltasten zum Umsehen.' : '3D-Brett. Das Brett direkt greifen und ziehen, um es um seine Mitte zu drehen. Das Mausrad zoomt.'} className="h-full w-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#637354]" />
     <button onClick={() => reset.current()} className={`${button} absolute left-1/2 top-3 -translate-x-1/2 flex items-center gap-2 border border-[#dcdfd3] bg-[#fcfcf8] px-3 text-sm shadow-sm`}><Icon name="rotate" /> Ansicht zurücksetzen</button>
@@ -338,24 +411,56 @@ function SpatialBoard({ figures, selected, mode, labels, onSelect }: {
 }
 
 export default function App() {
-  const [figures, setFigures] = useState<Figure[]>(initial);
-  const [selected, setSelected] = useState<number | null>(1);
-  const [title, setTitle] = useState('Meine erste Aufstellung');
-  const [notes, setNotes] = useState('');
+  const [saved] = useState<SavedData | null>(() => {
+    try {
+      if (!sessionStorage.getItem('systembrett-live')) return null;
+      const raw = localStorage.getItem('systembrett');
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  });
+  const [newSession] = useState(() => { try { return !sessionStorage.getItem('systembrett-live'); } catch { return true; } });
+  const [figures, setFigures] = useState<Figure[]>(() => saved ? sanitizeFigures(saved.figures) : []);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [connections, setConnections] = useState<Connection[]>(() => saved ? sanitizeConnections(saved.connections, new Set(figures.map(f => f.id))) : []);
+  const [title, setTitle] = useState(() => typeof saved?.title === 'string' && saved.title ? saved.title : 'Meine erste Aufstellung');
+  const [notes, setNotes] = useState(() => typeof saved?.notes === 'string' ? saved.notes : '');
   const [labels, setLabels] = useState(true);
-  const [history, setHistory] = useState<Figure[][]>([]);
-  const [future, setFuture] = useState<Figure[][]>([]);
+  const [split, setSplit] = useState(() => saved?.split === true);
+  const [connectMode, setConnectMode] = useState(false);
+  const [pendingFrom, setPendingFrom] = useState<number | null>(null);
+  const [history, setHistory] = useState<{ figures: Figure[]; connections: Connection[] }[]>([]);
+  const [future, setFuture] = useState<{ figures: Figure[]; connections: Connection[] }[]>([]);
   const [notice, setNotice] = useState('');
   const [help, setHelp] = useState(false);
   const [view, setView] = useState<ViewMode>('2d');
+  const [full, setFull] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
   const board = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLElement>(null);
   const drag = useRef<{ id: number; moved: boolean } | null>(null);
   const rotating = useRef<{ moved: boolean } | null>(null);
-  const nextId = useRef(Math.max(...initial.map(f => f.id)) + 1);
+  const nextId = useRef(1);
+  const nextConnectionId = useRef(1);
   const nameEdit = useRef(false);
   const noticeTimer = useRef<number | undefined>(undefined);
   const active = figures.find(f => f.id === selected);
+  useEffect(() => {
+    try { sessionStorage.setItem('systembrett-live', '1'); } catch {}
+    nextId.current = Math.max(1, ...figures.map(f => f.id + 1));
+  }, []);
   useEffect(() => { if (view === 'first' && !hasFacing(active)) setView('3d'); }, [view, active]);
+  useEffect(() => {
+    if (newSession && !figures.length && !connections.length) return;
+    const timer = window.setTimeout(() => {
+      try { localStorage.setItem('systembrett', JSON.stringify({ figures, connections, title, notes, split })); } catch {}
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [figures, connections, title, notes, split, newSession]);
+  useEffect(() => {
+    const onChange = () => { setFull(!!document.fullscreenElement); if (!document.fullscreenElement) setFocusMode(false); };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
   function rotateToPointer(clientX: number, clientY: number) {
     if (!board.current || !active || !hasFacing(active)) return;
     const rect = board.current.getBoundingClientRect();
@@ -369,49 +474,72 @@ export default function App() {
     window.clearTimeout(noticeTimer.current);
     noticeTimer.current = window.setTimeout(() => setNotice(''), 4000);
   }
-  function snapshot() { setHistory(h => [...h, figures]); setFuture([]); }
+  function snapshot() { setHistory(h => [...h, { figures, connections }]); setFuture([]); }
   function update(patch: Partial<Figure>) { setFigures(fs => fs.map(f => f.id === selected ? { ...f, ...patch } : f)); }
-  function add(kind: string) {
+  function add(kind: string, at?: { x: number; y: number }) {
     snapshot();
     const id = nextId.current++;
-    setFigures(fs => [...fs, { id, kind, name: kind === 'Baustein' ? 'Thema' : `Person ${fs.length + 1}`, color: colors[0], x: 45 + Math.random() * 15, y: 40 + Math.random() * 15, angle: 0 }]);
+    setFigures(fs => [...fs, { id, kind, name: kind === 'Baustein' ? 'Thema' : `Person ${fs.length + 1}`, color: colors[0], x: at ? at.x : 45 + Math.random() * 15, y: at ? at.y : 40 + Math.random() * 15, angle: 0 }]);
     setSelected(id);
+  }
+  function handleConnectTap(id: number | null) {
+    if (id === null) { setPendingFrom(null); return; }
+    if (pendingFrom === null) { setPendingFrom(id); setSelected(id); return; }
+    if (pendingFrom === id) { setPendingFrom(null); return; }
+    snapshot();
+    setConnections(cs => [...cs, { id: nextConnectionId.current++, from: pendingFrom, to: id }]);
+    setPendingFrom(null);
+  }
+  function removeConnection(id: number) {
+    snapshot();
+    setConnections(cs => cs.filter(c => c.id !== id));
+  }
+  function toggleFocus() {
+    if (full || focusMode) {
+      setFocusMode(false);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      return;
+    }
+    const el = stage.current;
+    if (el && el.requestFullscreen) el.requestFullscreen().catch(() => setFocusMode(true));
+    else setFocusMode(true);
   }
   function undo() {
     if (!history.length) return;
-    setFuture(f => [...f, figures]); setFigures(history[history.length - 1]); setHistory(h => h.slice(0, -1));
+    const prev = history[history.length - 1];
+    setFuture(f => [...f, { figures, connections }]);
+    setFigures(prev.figures); setConnections(prev.connections); setHistory(h => h.slice(0, -1));
   }
   function redo() {
     if (!future.length) return;
-    setHistory(h => [...h, figures]); setFigures(future[future.length - 1]); setFuture(f => f.slice(0, -1));
+    const next = future[future.length - 1];
+    setHistory(h => [...h, { figures, connections }]);
+    setFigures(next.figures); setConnections(next.connections); setFuture(f => f.slice(0, -1));
   }
   function save() {
-    try { localStorage.setItem('systembrett', JSON.stringify({ figures, title, notes })); flash('Aufstellung auf diesem Gerät gespeichert.'); }
+    try { localStorage.setItem('systembrett', JSON.stringify({ figures, connections, title, notes, split })); flash('Aufstellung auf diesem Gerät gespeichert.'); }
     catch { flash('Speichern ist in diesem Browser nicht möglich. Bitte exportieren.'); }
   }
   function load() {
     try {
       const raw = localStorage.getItem('systembrett');
       if (!raw) return flash('Noch keine lokale Aufstellung gespeichert.');
-      const data = JSON.parse(raw);
+      const data: SavedData = JSON.parse(raw);
       if (!Array.isArray(data.figures)) throw new Error();
-      const clean = data.figures.flatMap((figure: Figure) => {
-        const x = Number(figure?.x), y = Number(figure?.y), id = Number(figure?.id);
-        if (![x, y, id].every(Number.isFinite) || ![...kinds, 'Stab'].includes(figure?.kind)) return [];
-        return [{
-          ...figure, id,
-          x: Math.min(91, Math.max(9, x)), y: Math.min(84, Math.max(13, y)),
-          name: typeof figure.name === 'string' && figure.name ? figure.name : 'Person',
-          color: colors.includes(figure.color) ? figure.color : colors[0],
-          angle: Number.isFinite(Number(figure.angle)) ? normalizeAngle(Number(figure.angle)) : 0,
-        }];
-      }).map((figure: Figure) => figure.kind === 'Stab' ? { ...figure, kind: 'Zylinderfigur klein' } : figure);
-      nextId.current = Math.max(nextId.current, ...clean.map((f: Figure) => f.id), 0) + 1;
-      snapshot(); setFigures(clean); setTitle(typeof data.title === 'string' && data.title ? data.title : 'Meine erste Aufstellung'); setNotes(typeof data.notes === 'string' ? data.notes : ''); setSelected(null); flash('Lokale Aufstellung geöffnet.');
+      const clean = sanitizeFigures(data.figures);
+      nextId.current = Math.max(nextId.current, ...clean.map(f => f.id), 0) + 1;
+      snapshot();
+      setFigures(clean);
+      setConnections(sanitizeConnections(data.connections, new Set(clean.map(f => f.id))));
+      setTitle(typeof data.title === 'string' && data.title ? data.title : 'Meine erste Aufstellung');
+      setNotes(typeof data.notes === 'string' ? data.notes : '');
+      setSplit(data.split === true);
+      setSelected(null);
+      flash('Lokale Aufstellung geöffnet.');
     } catch { flash('Die Aufstellung konnte nicht geöffnet werden.'); }
   }
   function download() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ title, figures, notes }, null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ title, figures, connections, notes, split }, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'meine-aufstellung.json'; a.click(); URL.revokeObjectURL(url); flash('Aufstellung als JSON exportiert.');
   }
   return <div className="min-h-screen overflow-x-hidden bg-[#f7f7f2] font-sans text-[#353a31]">
@@ -426,36 +554,51 @@ export default function App() {
       <div className="flex items-center gap-2"><button onClick={load} className={`${button} px-3 text-sm hover:bg-[#eef0e8]`}>Öffnen</button><button onClick={download} className={`${button} flex items-center gap-2 border border-[#dedfd5] px-4 text-sm hover:bg-[#eef0e8]`}><Icon name="download" /><span className="hidden sm:inline">Exportieren</span></button><button onClick={save} className={`${button} flex items-center gap-2 bg-[#637354] px-5 text-sm font-medium text-white hover:bg-[#4e6040]`}><Icon name="save" /> Speichern</button></div>
     </div>
 
-    {help && <section className="flex items-start justify-between gap-4 border-b border-[#dce2d2] bg-[#edf0e5] px-8 py-5 text-sm leading-6"><p><strong>Dein Raum, dein Tempo.</strong> Wähle links eine Figur. Ziehe sie an den gewünschten Ort oder verschiebe die ausgewählte Figur mit den Pfeiltasten. Rechts kannst du Namen, Farbe und Blickrichtung ändern. Speichern legt die Aufstellung nur in diesem Browser ab.</p><button aria-label="Hilfe schließen" onClick={() => setHelp(false)} className={`${button} px-3`}><Icon name="close" /></button></section>}
+    {help && <section className="flex items-start justify-between gap-4 border-b border-[#dce2d2] bg-[#edf0e5] px-8 py-5 text-sm leading-6"><p><strong>Dein Raum, dein Tempo.</strong> Wähle links eine Figur. Ziehe sie an den gewünschten Ort oder ziehe sie direkt aus der Palette aufs Brett. Mit „Fäden“ verbindest du zwei Figuren miteinander, mit „Teilen“ öffnest du das Brett entlang der Mittellinie, mit „Fokus“ wechselst du in den Vollbildmodus. Rechts kannst du Namen, Farbe und Blickrichtung ändern. Die Aufstellung wird automatisch in diesem Browser gespeichert: Beim Neuladen ist sie noch da, bei einem neuen Start beginnt das Brett leer.</p><button aria-label="Hilfe schließen" onClick={() => setHelp(false)} className={`${button} px-3`}><Icon name="close" /></button></section>}
 
     <main className="grid min-h-[calc(100vh-190px)] grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_264px] xl:grid-cols-[240px_minmax(0,1fr)_280px]">
       <aside className="border-b border-[#e1e3d9] bg-[#fcfcf8] p-5 lg:border-r lg:border-b-0 lg:p-6">
         <h2 className="text-sm font-semibold">Deine Figuren</h2><p className="mt-2 text-sm leading-6 text-[#6d7266]">Jede Figur hat ihren Platz.</p>
         <div className="mt-5 grid grid-cols-4 gap-3 lg:grid-cols-2">
-          {kinds.map((kind, i) => <button key={kind} onClick={() => add(kind)} className={`${button} group relative flex min-w-0 flex-col items-center rounded-xl border border-[#e5e5db] bg-[#f7f6ef] px-1 pb-3 pt-2 hover:border-[#99a18b] hover:bg-[#f0f0e5]`}><span className="h-20 w-16"><WoodenFigure kind={kind} color={colors[0]} uid={`palette-${i}`} /></span><span className="text-center text-xs font-medium leading-4">{kind}</span><span className="absolute right-1 top-1 text-[#6b775f]"><Icon name="plus" className="!h-3.5 !w-3.5" /></span></button>)}
+          {kinds.map((kind, i) => <button key={kind} onClick={() => add(kind)} draggable onDragStart={e => { e.dataTransfer.setData('text/plain', kind); e.dataTransfer.effectAllowed = 'copy'; }} className={`${button} group relative flex min-w-0 flex-col items-center rounded-xl border border-[#e5e5db] bg-[#f7f6ef] px-1 pb-3 pt-2 hover:border-[#99a18b] hover:bg-[#f0f0e5]`}><span className="h-20 w-16"><WoodenFigure kind={kind} color={colors[0]} uid={`palette-${i}`} /></span><span className="text-center text-xs font-medium leading-4">{kind}</span><span className="absolute right-1 top-1 text-[#6b775f]"><Icon name="plus" className="!h-3.5 !w-3.5" /></span></button>)}
         </div>
-        <p className="mt-4 text-center text-xs leading-5 text-[#73766b]">Zum Hinzufügen anklicken</p>
+        <p className="mt-4 text-center text-xs leading-5 text-[#73766b]">Zum Hinzufügen anklicken · oder aufs Brett ziehen</p>
         <div className="mt-7 border-t border-[#e6e6dd] pt-6"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Auf dem Brett</h2><span className="rounded-md bg-[#eeefe7] px-2 py-1 text-xs">{figures.length}</span></div>
-          <div className="mt-3 flex flex-wrap gap-1 lg:block">{figures.map(f => <button key={f.id} onClick={() => setSelected(f.id)} className={`${button} my-1 flex w-full items-center gap-3 px-3 text-left text-sm ${selected === f.id ? 'bg-[#eceedf] text-[#4e6040]' : 'hover:bg-[#f0f1e9]'}`}><span className="h-3 w-3 rounded-full border border-black/10" style={{ background: f.color }} /><span className="min-w-0 flex-1 truncate">{f.name}</span>{selected === f.id && <span className="h-1.5 w-1.5 rounded-full bg-[#6e805e]" />}</button>)}</div>
+          <div className="mt-3 flex flex-wrap gap-1 lg:block">{figures.map(f => <button key={f.id} onClick={() => (connectMode ? handleConnectTap(f.id) : setSelected(f.id))} className={`${button} my-1 flex w-full items-center gap-3 px-3 text-left text-sm ${selected === f.id || pendingFrom === f.id ? 'bg-[#eceedf] text-[#4e6040]' : 'hover:bg-[#f0f1e9]'}`}><span className="h-3 w-3 rounded-full border border-black/10" style={{ background: f.color }} /><span className="min-w-0 flex-1 truncate">{f.name}</span>{selected === f.id && <span className="h-1.5 w-1.5 rounded-full bg-[#6e805e]" />}</button>)}</div>
           {!figures.length && <p className="mt-4 text-sm text-[#6d7266]">Dein Brett ist noch leer.</p>}
         </div>
         <div className="mt-8 hidden rounded-xl bg-[#f1f2e9] p-4 lg:block"><Icon name="leaf" className="mb-3 text-[#718060]" /><p className="font-serif text-lg leading-6">Manchmal hilft ein Blick von außen.</p><p className="mt-2 text-xs leading-5 text-[#6d7266]">Hier gibt es kein Richtig oder Falsch. Nur neue Perspektiven.</p></div>
       </aside>
 
-      <section className="min-w-0 px-4 pb-6 pt-4 md:px-7 xl:px-10">
+      <section ref={stage} className={`min-w-0 px-4 pb-6 pt-4 md:px-7 xl:px-10 ${(full || focusMode) ? 'fixed inset-0 z-[90] overflow-y-auto bg-[#f7f7f2]' : ''}`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div role="tablist" aria-label="Brettansicht" className="flex rounded-xl border border-[#e0e3d6] bg-[#eceee4] p-1">
             {([['2d', '2D · Draufsicht'], ['3d', '3D · Perspektive'], ['first', 'Ich-Perspektive']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} disabled={id === 'first' && !hasFacing(active)} title={id === 'first' && !hasFacing(active) ? 'Wähle eine Figur mit Augen aus.' : undefined} onClick={() => setView(id)} className={`${button} px-3 text-sm ${view === id ? 'bg-[#fcfcf8] font-medium shadow-sm' : 'text-[#626a57] hover:bg-[#f4f5ed]'} disabled:cursor-not-allowed disabled:text-[#73776a]`}>{label}</button>)}
           </div>
           <span className="text-xs text-[#626a57]">{view === 'first' && active ? `Standpunkt: ${active.name}` : 'Eine Aufstellung · drei Blickwinkel'}</span>
         </div>
-        <div className="mb-4 flex items-center justify-between gap-2"><div className="flex items-center gap-1"><button onClick={undo} disabled={!history.length} aria-label="Rückgängig" className={`${button} px-3 enabled:hover:bg-[#e9ebdf] disabled:text-[#a0a495]`}><Icon name="undo" /></button><button onClick={redo} disabled={!future.length} aria-label="Wiederholen" className={`${button} px-3 enabled:hover:bg-[#e9ebdf] disabled:text-[#a0a495]`}><Icon name="redo" /></button><span className="mx-2 h-5 w-px bg-[#dddEd3]" /><button onClick={() => setLabels(!labels)} aria-pressed={labels} className={`${button} flex items-center gap-2 px-3 text-xs hover:bg-[#e9ebdf]`}><Icon name="eye" /><span className="hidden sm:inline">Beschriftung</span></button></div><span className="flex items-center gap-2 text-xs text-[#72776a]"><span className="h-1.5 w-1.5 rounded-full bg-[#8a977a]" /> Dein geschützter Raum</span></div>
-        <div className="mx-auto w-full max-w-[740px]">
-          {view !== '2d' && (view !== 'first' || active) ? <SpatialBoard figures={figures} selected={selected} labels={labels} mode={view} onSelect={setSelected} /> : <>
-          <div ref={board} onPointerDown={e => { if (e.target === e.currentTarget) setSelected(null); }} className="relative isolate aspect-square w-full touch-none rounded-[5px] border-[3px] border-[#cfb18b] bg-[#ead3b2] shadow-[0_20px_35px_-16px_#705b3b66,0_6px_0_#c5a780,0_8px_3px_#71512a33]">
-            <BoardTexture />
+        <div className="mb-4 flex items-center justify-between gap-2"><div className="flex items-center gap-1"><button onClick={undo} disabled={!history.length} aria-label="Rückgängig" className={`${button} px-3 enabled:hover:bg-[#e9ebdf] disabled:text-[#a0a495]`}><Icon name="undo" /></button><button onClick={redo} disabled={!future.length} aria-label="Wiederholen" className={`${button} px-3 enabled:hover:bg-[#e9ebdf] disabled:text-[#a0a495]`}><Icon name="redo" /></button><span className="mx-2 h-5 w-px bg-[#dddEd3]" /><button onClick={() => setLabels(!labels)} aria-pressed={labels} className={`${button} flex items-center gap-2 px-3 text-xs hover:bg-[#e9ebdf]`}><Icon name="eye" /><span className="hidden sm:inline">Beschriftung</span></button><button onClick={() => { setConnectMode(m => !m); setPendingFrom(null); }} aria-pressed={connectMode} title="Fäden verbinden: zwei Figuren anklicken" className={`${button} flex items-center gap-2 px-3 text-xs ${connectMode ? 'bg-[#eceedf] text-[#4e6040]' : 'hover:bg-[#e9ebdf]'}`}><Icon name="thread" /><span className="hidden sm:inline">Fäden</span></button><button onClick={() => setSplit(s => !s)} aria-pressed={split} title="Brett entlang der Mittellinie teilen" className={`${button} flex items-center gap-2 px-3 text-xs ${split ? 'bg-[#eceedf] text-[#4e6040]' : 'hover:bg-[#e9ebdf]'}`}><Icon name="split" /><span className="hidden sm:inline">Teilen</span></button><button onClick={toggleFocus} aria-pressed={full || focusMode} title="Fokusmodus (Vollbild)" className={`${button} flex items-center gap-2 px-3 text-xs hover:bg-[#e9ebdf]`}><Icon name="maximize" /><span className="hidden sm:inline">Fokus</span></button></div><span className="flex items-center gap-2 text-xs text-[#72776a]"><span className="h-1.5 w-1.5 rounded-full bg-[#8a977a]" /> Dein geschützter Raum</span></div>
+        <div className={`mx-auto w-full ${(full || focusMode) ? 'max-w-[min(92vh,1100px)]' : 'max-w-[740px]'}`}>
+          {view !== '2d' && (view !== 'first' || active) ? <SpatialBoard figures={figures} connections={connections} selected={selected} labels={labels} split={split} mode={view} onSelect={id => (connectMode ? handleConnectTap(id) : setSelected(id))} /> : <>
+          <div ref={board} onPointerDown={e => { if (e.target === e.currentTarget) { setSelected(null); setPendingFrom(null); } }} onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }} onDrop={e => { e.preventDefault(); const kind = e.dataTransfer.getData('text/plain'); if (!kinds.includes(kind) || !board.current) return; const r = board.current.getBoundingClientRect(); add(kind, { x: Math.max(9, Math.min(91, (e.clientX - r.left) / r.width * 100)), y: Math.max(13, Math.min(84, (e.clientY - r.top) / r.height * 100)) }); }} className="relative isolate aspect-square w-full touch-none rounded-[5px] border-[3px] border-[#cfb18b] bg-[#ead3b2] shadow-[0_20px_35px_-16px_#705b3b66,0_6px_0_#c5a780,0_8px_3px_#71512a33]">
+            <BoardTexture split={split} />
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full" style={{ pointerEvents: 'none' }}>
+              {connections.map(c => {
+                const a = figures.find(f => f.id === c.from), b = figures.find(f => f.id === c.to);
+                if (!a || !b) return null;
+                const { d, cx, cy } = threadPath(a, b);
+                return <g key={c.id} style={{ pointerEvents: connectMode ? 'stroke' : 'none', cursor: connectMode ? 'pointer' : 'default' }} onClick={() => connectMode && removeConnection(c.id)}>
+                  <path d={d} fill="none" stroke="transparent" strokeWidth="4" />
+                  <path d={d} fill="none" stroke="#7d6a52" strokeOpacity=".75" strokeWidth=".7" strokeLinecap="round" />
+                  <circle cx={a.x} cy={a.y} r="1.1" fill="#7d6a52" />
+                  <circle cx={b.x} cy={b.y} r="1.1" fill="#7d6a52" />
+                  {connectMode && <><circle cx={cx} cy={cy} r="2.4" fill="#faf6ec" stroke="#865c4e" strokeWidth=".5" /><path d={`M${cx - .8} ${cy - .8}l1.6 1.6m0 -1.6l-1.6 1.6`} stroke="#865c4e" strokeWidth=".5" strokeLinecap="round" /></>}
+                </g>;
+              })}
+            </svg>
             {figures.map(f => <button key={f.id} aria-label={`${f.name}, ${f.kind}. Mit Pfeiltasten bewegen.`} aria-pressed={selected === f.id}
-              onPointerDown={e => { e.stopPropagation(); setSelected(f.id); drag.current = { id: f.id, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
+              onPointerDown={e => { e.stopPropagation(); if (connectMode) return; setSelected(f.id); drag.current = { id: f.id, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
+              onClick={() => { if (connectMode) handleConnectTap(f.id); }}
               onPointerMove={e => { if (drag.current?.id !== f.id || !board.current) return; const r = board.current.getBoundingClientRect(); const x = Math.max(9, Math.min(91, (e.clientX - r.left) / r.width * 100)); const y = Math.max(13, Math.min(84, (e.clientY - r.top) / r.height * 100)); if (!drag.current.moved) { snapshot(); drag.current.moved = true; } setFigures(fs => fs.map(item => item.id === f.id ? { ...item, x, y } : item)); }}
               onPointerUp={() => { drag.current = null; }}
               onPointerCancel={() => { drag.current = null; }}
@@ -486,7 +629,7 @@ export default function App() {
             </>}
           </div>
           </>}
-          <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm leading-6 text-[#62695b]"><Icon name="move" className="!h-4 !w-4" />{view === '2d' ? 'Figuren ziehen · Augen zeigen die Blickrichtung · Kleinen Pfeil ziehen zum Drehen' : view === '3d' ? 'Brett direkt greifen und ziehen: drehen & neigen · Mausrad: zoomen' : 'Ziehen oder Pfeiltasten: umsehen · Andere Figur links auswählen'}</p>
+          <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm leading-6 text-[#62695b]"><Icon name="move" className="!h-4 !w-4" />{view === '2d' ? (connectMode ? 'Zwei Figuren anklicken: Faden spannen · Faden mit ✕ anklicken: entfernen' : 'Figuren ziehen · Augen zeigen die Blickrichtung · Kleinen Pfeil ziehen zum Drehen') : view === '3d' ? 'Brett direkt greifen und ziehen: drehen & neigen · Mausrad: zoomen' : 'Ziehen oder Pfeiltasten: umsehen · Andere Figur links auswählen'}</p>
           {view === '3d' && <p className="mt-2 text-center text-xs leading-5 text-[#62695b]">Die Brettmitte bleibt der feste Ankerpunkt. Figuren werden weiterhin in 2D angeordnet.</p>}
         </div>
         <div className="mx-auto mt-7 flex max-w-[740px] items-center justify-between border-t border-[#e1e3d9] pt-4 text-xs text-[#73766b]"><span>{figures.length} Figuren auf deinem Brett</span><span>Nur für dich. Ganz in deinem Tempo.</span></div>
@@ -502,7 +645,7 @@ export default function App() {
           <div className="mt-5 flex items-center justify-between"><label htmlFor="rotation" className="text-sm font-medium">Blickrichtung</label><span className="text-xs text-[#6e7367]">{active.angle}°</span></div><input id="rotation" aria-label="Blickrichtung in Grad" type="range" min="-180" max="180" value={active.angle} onPointerDown={snapshot} onChange={e => update({ angle: +e.target.value })} className="mt-2 min-h-11 w-full cursor-pointer accent-[#6c7b59]" />
           <button onClick={() => { snapshot(); update({ angle: (active.angle + 45 + 180) % 360 - 180 }); }} className={`${button} flex w-full items-center justify-center gap-2 border border-[#e0e2d6] text-sm hover:bg-[#eef0e5]`}><Icon name="rotate" className="!h-4 !w-4" /> Um 45° drehen</button>
           </> : <p className="mt-5 rounded-lg bg-[#f1f2e9] p-3 text-sm leading-6 text-[#62695b]">{active.kind} hat keine Blickrichtung und keine Ich-Perspektive.</p>}
-          <button onClick={() => { snapshot(); setFigures(fs => fs.filter(f => f.id !== selected)); setSelected(null); }} className={`${button} mt-3 flex w-full items-center justify-center gap-2 text-sm text-[#865c4e] hover:bg-[#f5ece7]`}><Icon name="trash" className="!h-4 !w-4" /> Figur entfernen</button>
+          <button onClick={() => { snapshot(); setFigures(fs => fs.filter(f => f.id !== selected)); setConnections(cs => cs.filter(c => c.from !== selected && c.to !== selected)); setSelected(null); }} className={`${button} mt-3 flex w-full items-center justify-center gap-2 text-sm text-[#865c4e] hover:bg-[#f5ece7]`}><Icon name="trash" className="!h-4 !w-4" /> Figur entfernen</button>
         </> : <p className="my-8 text-sm leading-6 text-[#6d7266]">Wähle eine Figur auf dem Brett aus, um sie zu gestalten.</p>}
         <div className="mt-6 border-t border-[#e2e4d9] pt-5"><label htmlFor="notes" className="text-sm font-semibold">Gedanken & Notizen</label><textarea id="notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Was wird sichtbar? Was verändert sich?" className="mt-3 min-h-28 w-full resize-y rounded-lg border border-[#e0e2d6] bg-transparent p-3 text-sm leading-6 outline-none placeholder:text-[#787b70] focus:ring-2 focus:ring-[#82916f]" /><p className="mt-2 text-xs leading-5 text-[#73766b]">Deine Notizen werden mit der Aufstellung lokal gespeichert.</p></div>
       </aside>
