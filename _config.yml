@@ -9,6 +9,7 @@ exclude:
   - app-src
   - githubpushskripts
   - gitpushskripts.txt
+  - virtuelles-systembrett
 
 plugins:
   - jekyll-seo-tag
