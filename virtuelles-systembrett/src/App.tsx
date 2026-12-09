@@ -14,6 +14,7 @@ const initial: Figure[] = [
   { id: 2, name: 'Person A', kind: 'Zylinderfigur', color: colors[0], x: 30, y: 34, angle: 25 },
   { id: 3, name: 'Person B', kind: 'Kleine Figur', color: colors[2], x: 70, y: 39, angle: -35 },
 ];
+const kinds = ['Große Figur', 'Kleine Figur', 'Zylinderfigur', 'Zylinderfigur klein', 'Baustein', 'Kegel'];
 const button = 'min-h-11 cursor-pointer rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67785d]';
 
 function Icon({ name, className = '' }: { name: string; className?: string }) {
@@ -349,7 +350,10 @@ export default function App() {
   const [view, setView] = useState<ViewMode>('2d');
   const board = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; moved: boolean } | null>(null);
-  const rotating = useRef(false);
+  const rotating = useRef<{ moved: boolean } | null>(null);
+  const nextId = useRef(Math.max(...initial.map(f => f.id)) + 1);
+  const nameEdit = useRef(false);
+  const noticeTimer = useRef<number | undefined>(undefined);
   const active = figures.find(f => f.id === selected);
   useEffect(() => { if (view === 'first' && !hasFacing(active)) setView('3d'); }, [view, active]);
   function rotateToPointer(clientX: number, clientY: number) {
@@ -360,12 +364,16 @@ export default function App() {
     if (Math.hypot(clientX - centerX, clientY - centerY) < 8) return;
     update({ angle: normalizeAngle(Math.round(Math.atan2(clientX - centerX, centerY - clientY) * 180 / Math.PI)) });
   }
-  function flash(text: string) { setNotice(text); window.setTimeout(() => setNotice(''), 4000); }
+  function flash(text: string) {
+    setNotice(text);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 4000);
+  }
   function snapshot() { setHistory(h => [...h, figures]); setFuture([]); }
   function update(patch: Partial<Figure>) { setFigures(fs => fs.map(f => f.id === selected ? { ...f, ...patch } : f)); }
   function add(kind: string) {
     snapshot();
-    const id = Date.now();
+    const id = nextId.current++;
     setFigures(fs => [...fs, { id, kind, name: kind === 'Baustein' ? 'Thema' : `Person ${fs.length + 1}`, color: colors[0], x: 45 + Math.random() * 15, y: 40 + Math.random() * 15, angle: 0 }]);
     setSelected(id);
   }
@@ -387,7 +395,19 @@ export default function App() {
       if (!raw) return flash('Noch keine lokale Aufstellung gespeichert.');
       const data = JSON.parse(raw);
       if (!Array.isArray(data.figures)) throw new Error();
-      snapshot(); setFigures(data.figures.map((figure: Figure) => figure.kind === 'Stab' ? { ...figure, kind: 'Zylinderfigur klein' } : figure)); setTitle(data.title); setNotes(data.notes || ''); setSelected(null); flash('Lokale Aufstellung geöffnet.');
+      const clean = data.figures.flatMap((figure: Figure) => {
+        const x = Number(figure?.x), y = Number(figure?.y), id = Number(figure?.id);
+        if (![x, y, id].every(Number.isFinite) || ![...kinds, 'Stab'].includes(figure?.kind)) return [];
+        return [{
+          ...figure, id,
+          x: Math.min(91, Math.max(9, x)), y: Math.min(84, Math.max(13, y)),
+          name: typeof figure.name === 'string' && figure.name ? figure.name : 'Person',
+          color: colors.includes(figure.color) ? figure.color : colors[0],
+          angle: Number.isFinite(Number(figure.angle)) ? normalizeAngle(Number(figure.angle)) : 0,
+        }];
+      }).map((figure: Figure) => figure.kind === 'Stab' ? { ...figure, kind: 'Zylinderfigur klein' } : figure);
+      nextId.current = Math.max(nextId.current, ...clean.map((f: Figure) => f.id), 0) + 1;
+      snapshot(); setFigures(clean); setTitle(typeof data.title === 'string' && data.title ? data.title : 'Meine erste Aufstellung'); setNotes(typeof data.notes === 'string' ? data.notes : ''); setSelected(null); flash('Lokale Aufstellung geöffnet.');
     } catch { flash('Die Aufstellung konnte nicht geöffnet werden.'); }
   }
   function download() {
@@ -412,7 +432,7 @@ export default function App() {
       <aside className="border-b border-[#e1e3d9] bg-[#fcfcf8] p-5 lg:border-r lg:border-b-0 lg:p-6">
         <h2 className="text-sm font-semibold">Deine Figuren</h2><p className="mt-2 text-sm leading-6 text-[#6d7266]">Jede Figur hat ihren Platz.</p>
         <div className="mt-5 grid grid-cols-4 gap-3 lg:grid-cols-2">
-          {['Große Figur', 'Kleine Figur', 'Zylinderfigur', 'Zylinderfigur klein', 'Baustein', 'Kegel'].map((kind, i) => <button key={kind} onClick={() => add(kind)} className={`${button} group relative flex min-w-0 flex-col items-center rounded-xl border border-[#e5e5db] bg-[#f7f6ef] px-1 pb-3 pt-2 hover:border-[#99a18b] hover:bg-[#f0f0e5]`}><span className="h-20 w-16"><WoodenFigure kind={kind} color={colors[0]} uid={`palette-${i}`} /></span><span className="text-center text-xs font-medium leading-4">{kind}</span><span className="absolute right-1 top-1 text-[#6b775f]"><Icon name="plus" className="!h-3.5 !w-3.5" /></span></button>)}
+          {kinds.map((kind, i) => <button key={kind} onClick={() => add(kind)} className={`${button} group relative flex min-w-0 flex-col items-center rounded-xl border border-[#e5e5db] bg-[#f7f6ef] px-1 pb-3 pt-2 hover:border-[#99a18b] hover:bg-[#f0f0e5]`}><span className="h-20 w-16"><WoodenFigure kind={kind} color={colors[0]} uid={`palette-${i}`} /></span><span className="text-center text-xs font-medium leading-4">{kind}</span><span className="absolute right-1 top-1 text-[#6b775f]"><Icon name="plus" className="!h-3.5 !w-3.5" /></span></button>)}
         </div>
         <p className="mt-4 text-center text-xs leading-5 text-[#73766b]">Zum Hinzufügen anklicken</p>
         <div className="mt-7 border-t border-[#e6e6dd] pt-6"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Auf dem Brett</h2><span className="rounded-md bg-[#eeefe7] px-2 py-1 text-xs">{figures.length}</span></div>
@@ -435,8 +455,8 @@ export default function App() {
           <div ref={board} onPointerDown={e => { if (e.target === e.currentTarget) setSelected(null); }} className="relative isolate aspect-square w-full touch-none rounded-[5px] border-[3px] border-[#cfb18b] bg-[#ead3b2] shadow-[0_20px_35px_-16px_#705b3b66,0_6px_0_#c5a780,0_8px_3px_#71512a33]">
             <BoardTexture />
             {figures.map(f => <button key={f.id} aria-label={`${f.name}, ${f.kind}. Mit Pfeiltasten bewegen.`} aria-pressed={selected === f.id}
-              onPointerDown={e => { e.stopPropagation(); snapshot(); setSelected(f.id); drag.current = { id: f.id, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
-              onPointerMove={e => { if (drag.current?.id !== f.id || !board.current) return; const r = board.current.getBoundingClientRect(); const x = Math.max(9, Math.min(91, (e.clientX - r.left) / r.width * 100)); const y = Math.max(13, Math.min(84, (e.clientY - r.top) / r.height * 100)); setFigures(fs => fs.map(item => item.id === f.id ? { ...item, x, y } : item)); drag.current.moved = true; }}
+              onPointerDown={e => { e.stopPropagation(); setSelected(f.id); drag.current = { id: f.id, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
+              onPointerMove={e => { if (drag.current?.id !== f.id || !board.current) return; const r = board.current.getBoundingClientRect(); const x = Math.max(9, Math.min(91, (e.clientX - r.left) / r.width * 100)); const y = Math.max(13, Math.min(84, (e.clientY - r.top) / r.height * 100)); if (!drag.current.moved) { snapshot(); drag.current.moved = true; } setFigures(fs => fs.map(item => item.id === f.id ? { ...item, x, y } : item)); }}
               onPointerUp={() => { drag.current = null; }}
               onPointerCancel={() => { drag.current = null; }}
               onKeyDown={e => { const moves: Record<string, number[]> = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }; if (moves[e.key]) { e.preventDefault(); snapshot(); update({ x: Math.max(9, Math.min(91, f.x + moves[e.key][0])), y: Math.max(13, Math.min(84, f.y + moves[e.key][1])) }); } }}
@@ -449,11 +469,11 @@ export default function App() {
             {active && hasFacing(active) && <>
               <button role="slider" aria-label={`Blickrichtung von ${active.name}. Ziehen zum Drehen oder Pfeiltasten verwenden.`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={active.angle} aria-valuetext={`${active.angle} Grad`}
                 title="Ziehen zum Drehen · Pfeiltasten: 5° · Umschalt: 15°"
-                onPointerDown={e => { e.stopPropagation(); snapshot(); rotating.current = true; e.currentTarget.setPointerCapture(e.pointerId); }}
-                onPointerMove={e => { if (rotating.current) rotateToPointer(e.clientX, e.clientY); }}
-                onPointerUp={() => { rotating.current = false; }}
-                onPointerCancel={() => { rotating.current = false; }}
-                onLostPointerCapture={() => { rotating.current = false; }}
+                onPointerDown={e => { e.stopPropagation(); rotating.current = { moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
+                onPointerMove={e => { if (!rotating.current) return; if (!rotating.current.moved) { snapshot(); rotating.current.moved = true; } rotateToPointer(e.clientX, e.clientY); }}
+                onPointerUp={() => { rotating.current = null; }}
+                onPointerCancel={() => { rotating.current = null; }}
+                onLostPointerCapture={() => { rotating.current = null; }}
                 onKeyDown={e => {
                   if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return;
                   e.preventDefault(); snapshot();
@@ -476,7 +496,7 @@ export default function App() {
         <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Figur gestalten</h2><span className="rounded-md bg-[#eef0e6] px-2 py-1 text-xs text-[#657453]">{active ? 'Ausgewählt' : 'Keine Auswahl'}</span></div>
         {active ? <>
           <div className="relative mt-5 flex h-36 items-center justify-center rounded-xl bg-[#f3f2ea]"><span className="h-28 w-24"><WoodenFigure color={active.color} kind={active.kind} uid="preview" angle={active.angle} /></span><span className="absolute bottom-2 right-3 text-xs text-[#73766b]">{active.kind}</span></div>
-          <label className="mt-6 block text-xs font-medium" htmlFor="figure-name">Name / Bedeutung</label><input id="figure-name" value={active.name} onFocus={snapshot} onChange={e => update({ name: e.target.value })} className="mt-2 min-h-11 w-full rounded-lg border border-[#dcdfd3] bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-[#82916f]" />
+          <label className="mt-6 block text-xs font-medium" htmlFor="figure-name">Name / Bedeutung</label><input id="figure-name" value={active.name} onFocus={() => { nameEdit.current = false; }} onChange={e => { if (!nameEdit.current) { snapshot(); nameEdit.current = true; } update({ name: e.target.value }); }} className="mt-2 min-h-11 w-full rounded-lg border border-[#dcdfd3] bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-[#82916f]" />
           <h3 className="mt-6 text-sm font-medium">Holz & Lackfarben</h3><div className="mt-2 grid grid-cols-3 gap-1">{colors.map((c, i) => <button key={c} aria-label={`Farbe ${['Naturholz', 'Rot', 'Grün', 'Blau', 'Schwarz', 'Weiß'][i]}`} aria-pressed={active.color === c} onClick={() => { snapshot(); update({ color: c }); }} className={`${button} flex items-center justify-center gap-1.5 px-1`}><span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-black/15 ${active.color === c ? 'ring-1 ring-[#6d785b] ring-offset-2' : ''}`} style={{ background: c }}>{active.color === c && <Icon name="check" className={`!h-4 !w-4 ${i > 0 && i < 5 ? 'text-white' : 'text-[#302a20]'}`} />}</span><span className="text-xs">{['Natur', 'Rot', 'Grün', 'Blau', 'Schwarz', 'Weiß'][i]}</span></button>)}</div>
           {hasFacing(active) ? <>
           <div className="mt-5 flex items-center justify-between"><label htmlFor="rotation" className="text-sm font-medium">Blickrichtung</label><span className="text-xs text-[#6e7367]">{active.angle}°</span></div><input id="rotation" aria-label="Blickrichtung in Grad" type="range" min="-180" max="180" value={active.angle} onPointerDown={snapshot} onChange={e => update({ angle: +e.target.value })} className="mt-2 min-h-11 w-full cursor-pointer accent-[#6c7b59]" />
